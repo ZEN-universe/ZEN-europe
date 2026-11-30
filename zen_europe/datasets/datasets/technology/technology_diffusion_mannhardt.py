@@ -91,6 +91,8 @@ class TechnologyDiffusionMannhardt(Dataset[dict[str, pd.DataFrame]]):
         "biomass_to_cement_fuel",
         "waste_to_cement_fuel",
         "hydrogen_to_cement_fuel",
+        "oil_to_cement_fuel",
+        "natural_gas_to_cement_fuel",
         "olefin_from_methanol",
         "diesel_ICE_ship",
         "ammonia_ICE_ship",
