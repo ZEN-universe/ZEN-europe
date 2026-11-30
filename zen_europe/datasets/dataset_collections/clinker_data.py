@@ -278,7 +278,10 @@ class ClinkerData(DatasetCollection):
             "year-specific clinker demand is not supported."
         )
         clinker_demand = clinker_demand_attribute.df
-        assert clinker_demand is not None, "Clinker demand data is missing."
+        assert isinstance(clinker_demand, pd.DataFrame), (
+            "Existing cement-kiln capacity requires clinker demand as a DataFrame, "
+            f"but received {type(clinker_demand).__name__}."
+        )
         assert clinker_demand.index.names == ["node"], (
             "Existing cement-kiln capacity requires clinker demand indexed only by "
             f"'node', but received index levels {clinker_demand.index.names}."
