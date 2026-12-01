@@ -4,9 +4,6 @@ from typing import TYPE_CHECKING
 
 from zen_europe.datasets.dataset_collections.clinker_data import ClinkerData
 from zen_europe.datasets.datasets.carrier.aidres import Aidres
-from zen_europe.datasets.datasets.technology.ecra_technology_papers import (
-    ECRATechnologyPapers,
-)
 from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
     TechnologyDiffusionMannhardt,
 )
@@ -99,7 +96,8 @@ class BiomassToCementFuel(RetrofittingTechnology):
         """
         Return the retrofit flow coupling factor of biomass to cement fuel.
 
-        Biomass can cover at most 30% of the kiln fuel demand.
+        Biomass can cover at most 35% of the kiln fuel demand, the central estimate
+        of ECRA's stated 30--40% range.
         """
         clinker_demand_dataset = ClinkerData(source_path=self.source_path)
         return clinker_demand_dataset.get_retrofit_flow_coupling_factor(self)
@@ -112,8 +110,8 @@ class BiomassToCementFuel(RetrofittingTechnology):
         Returns:
             Attribute: An Attribute object containing the specific capex data.
         """
-        ecra_dataset = ECRATechnologyPapers(source_path=self.source_path)
-        return ecra_dataset.get_capex_specific_retrofitting(self)
+        clinker_data = ClinkerData(source_path=self.source_path)
+        return clinker_data.get_capex_specific_retrofitting(self)
 
     def _set_capacity_existing(self) -> Attribute:
         """

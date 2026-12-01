@@ -87,9 +87,6 @@ class TechnologyDiffusionMannhardt(Dataset[dict[str, pd.DataFrame]]):
         "natural_gas_pipeline",
         "carbon_pipeline",
         "hydrogen_pipeline",
-        "coal_to_cement_fuel",
-        "biomass_to_cement_fuel",
-        "waste_to_cement_fuel",
         "hydrogen_to_cement_fuel",
         "olefin_from_methanol",
         "diesel_ICE_ship",
@@ -117,6 +114,11 @@ class TechnologyDiffusionMannhardt(Dataset[dict[str, pd.DataFrame]]):
         "oil_to_kerosene_conversion",
     ]
     HIGH = [
+        "coal_to_cement_fuel",
+        "biomass_to_cement_fuel",
+        "waste_to_cement_fuel",
+        "oil_to_cement_fuel",
+        "natural_gas_to_cement_fuel",
         "photovoltaics",
         "natural_gas_boiler",
         "heat_pump",

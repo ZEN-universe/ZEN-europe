@@ -124,8 +124,8 @@ class IndustrialWasteHeat(DatasetCollection):
             return attr
         material_economics = cast(MaterialEconomics, self.data["material_economics"])
         share = self._seenergies.get_waste_heat_share_cement()
-        fuel = material_economics.get_fuel_consumption_cement_kiln()  # GJ/t clinker
-        intensity = material_economics._CARBON_INTENSITY_CEMENT_KILN  # tCO2/t clinker
+        fuel = material_economics.get_reference_kiln_fuel_intensity()  # GJ/t clinker
+        intensity = material_economics.get_reference_clinker_carbon_intensity()
         captured = intensity * dea.get_capture_rate_CCS()  # tCO2/t clinker
         kiln_heat = share * fuel / captured / Constants.GJ_PER_MWH  # MWh/tCO2
         conversion_factor = []

@@ -51,7 +51,7 @@ class BritishGeologicalSurvey(Dataset[pd.Series]):
 
         Values are in kt/y in 2021.
         """
-        return pd.Series({"UK": 9008, "CH": 4180, "NO": 1780})
+        return pd.Series({"UK": 9008, "CH": 4150, "NO": 1780})
 
     # -------- methods ------------------------
     def get_manual_cement_demand(self, node: str) -> int:

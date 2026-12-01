@@ -3,12 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
-from zen_creator import ConversionTechnology, SourceInformation
 from zen_creator.datasets.datasets.dataset import Dataset
 from zen_creator.datasets.datasets.metadata import MetaData
-from zen_creator.utils.attribute import Attribute
 
-from zen_europe.utils.constants import Constants
+from zen_europe.datasets.datasets.financial.ECB import ECBInflation
 
 
 class ECRATechnologyPapers(Dataset[pd.Series]):
@@ -20,25 +18,52 @@ class ECRATechnologyPapers(Dataset[pd.Series]):
 
     name = "ecra_technology_papers"
 
-    MONEY_YEAR = 2014
+    MONEY_YEAR = 2020  # Stated in Annex I.
 
     # reference plant, Annex II, p. 185
     REFERENCE_CLINKER_CAPACITY = 2e6  # t clinker/a
-    REFERENCE_FUEL_INTENSITY = 3.352  # GJ/t clinker
-
     # share of the kiln fuel demand that a fuel can cover at most
     SUBSTITUTION_POTENTIAL = {
         "coal_to_cement_fuel": 1.0,
         "waste_to_cement_fuel": 0.65,
-        "biomass_to_cement_fuel": 0.4,
+        "biomass_to_cement_fuel": 0.35,  # Central estimate, Paper 13, p. 60.
         "hydrogen_to_cement_fuel": 0.1,
+        "oil_to_cement_fuel": 1.0,
+        "natural_gas_to_cement_fuel": 1.0,
     }
 
-    # investment to reach the substitution potential at the reference plant, in Euro
+    # Total retrofit CAPEX to reach the substitution potential at the reference
+    # plant, in EUR2020.
     RETROFIT_INVESTMENT = {
         "waste_to_cement_fuel": 10e6,
-        "biomass_to_cement_fuel": 15e6,
+        "biomass_to_cement_fuel": 10e6,
         "hydrogen_to_cement_fuel": 4.5e6,
+        "oil_to_cement_fuel": 10e6,
+        "natural_gas_to_cement_fuel": 10e6,
+    }
+
+    RETROFIT_EVIDENCE = {
+        "waste_to_cement_fuel": ("The substitution limit follows Technology Paper 14."),
+        "biomass_to_cement_fuel": (
+            "The CAPEX and substitution share are central estimates of the ranges "
+            "reported in Technology Paper 13."
+        ),
+        "hydrogen_to_cement_fuel": (
+            "The CAPEX uses the upper estimate and the substitution share follows "
+            "the 2050 scenario in Technology Paper 18."
+        ),
+        "oil_to_cement_fuel": (
+            "The CAPEX is the midpoint of ECRA's EUR 5--15 million range. The 100% "
+            "substitution limit is inferred from the complete-switch case replacing "
+            "121 kg/t-clinker of reference coal with 75 kg/t-clinker of fuel oil in "
+            "Technology Paper 13."
+        ),
+        "natural_gas_to_cement_fuel": (
+            "The CAPEX is the midpoint of ECRA's EUR 5--15 million range. The 100% "
+            "substitution limit is inferred from the complete-switch case replacing "
+            "121 kg/t-clinker of reference coal with 90 Nm3/t-clinker of natural gas "
+            "in Technology Paper 13."
+        ),
     }
 
     def __init__(self, source_path: Path | str | None = None):
@@ -75,9 +100,11 @@ class ECRATechnologyPapers(Dataset[pd.Series]):
         Get the share of the kiln fuel demand that a cement fuel can cover at most.
 
         Hard coal is the reference fuel and is not limited. Waste is limited to the
-        65% substitution rate of Technology Paper 14, biomass to the 30% share of
-        Technology Paper 13, and hydrogen to the 10% share of the 2050 scenario of
-        Technology Paper 18.
+        65% substitution rate of Technology Paper 14, biomass to the middle of
+        the 30--40% range in Technology Paper 13, and hydrogen to the 10% share of
+        the 2050 scenario of Technology Paper 18. Oil and natural gas use 100% as an
+        upper bound inferred from the complete fuel-switch cases in Technology Paper
+        13.
 
         Returns:
             float: The maximum share of the kiln fuel demand.
@@ -86,56 +113,54 @@ class ECRATechnologyPapers(Dataset[pd.Series]):
             raise ValueError(f"Substitution potential for {name} is not defined.")
         return self.SUBSTITUTION_POTENTIAL[name]
 
-    def get_capex_specific_retrofitting(
-        self, element: ConversionTechnology
-    ) -> Attribute:
-        """
-        Get the specific capital expenditure (CAPEX) for the retrofitting
-        of cement kilns to other feedstocks.
+    def get_retrofit_capex(self, name: str, price_year: int) -> float:
+        """Get clinker-capacity-specific retrofit CAPEX for a cement fuel.
 
-        The size and energy use values are taken from Annex II, p. 185.
-        The substitution to biomass and waste is taken from Technology Paper 14,
-        with the highest value (15 Mio Euro) used for the retrofitting to biomass
-        because of the problems with high substitution rates of biomass.
-        The retrofitting to waste is assumed to be lower (10 Mio Euro, average value).
-        The substitution to hydrogen is taken from Technology paper 18,
-        assuming the highest value of 4.5 Mio Euro for the retrofitting to hydrogen.
-        Each investment only buys the substitution potential of the respective fuel,
-        so it is divided by the share of the kiln fuel capacity it can cover.
+        The total retrofit investment is normalized by the annual clinker capacity
+        of ECRA's reference plant. Consequently, this is a capacity cost, not a cost
+        per tonne of clinker actually produced.
+
+        Args:
+            name: Name of the cement-fuel retrofit technology.
+            price_year: Price year to which the CAPEX is adjusted.
 
         Returns:
-            Attribute: An Attribute object containing the specific CAPEX data.
+            float: Retrofit CAPEX in Euro of ``price_year`` per tonne/year of
+                annual clinker production capacity (Euro/(t clinker/a)).
+
+        Raises:
+            ValueError: If no retrofit CAPEX is defined for the technology.
         """
-        attr = element.capex_specific_conversion
-        if element.name not in self.RETROFIT_INVESTMENT:
-            raise ValueError(
-                f"Specific CAPEX for retrofitting to {element.name} is not defined."
-            )
-        energy_use = self.REFERENCE_FUEL_INTENSITY / Constants.SECONDS_PER_HOUR  # GWh/t
-        size = (
-            self.REFERENCE_CLINKER_CAPACITY / Constants.HOURS_PER_YEAR * energy_use
-        )  # t/a -> t/h -> GW
-        capacity_retrofitted = size * self.get_substitution_potential(element.name)
-        attr.set_data(
-            default_value=self.RETROFIT_INVESTMENT[element.name] / capacity_retrofitted,
-            source=SourceInformation(
-                description=(
-                    "The specific CAPEX for retrofitting cement kilns to other "
-                    "feedstocks is derived from ECRA (2022), Technology Papers "
-                    "2022.The size and energy use values are taken from Annex II, p. "
-                    "185. The substitution to biomass and waste is taken from "
-                    "Technology Paper 14,with the highest value (15 Mio Euro) used for "
-                    "the retrofitting to biomassbecause of the problems with high "
-                    "substitution rates of biomass. The retrofitting to waste is "
-                    "assumed to be lower (10 Mio Euro, average value).The substitution "
-                    "to hydrogen is taken from Technology paper 18, assuming the "
-                    "highest value of 4.5 Mio Euro for the retrofitting to hydrogen. "
-                    "Each investment only buys the substitution potential of the "
-                    "respective fuel, so it is divided by the share of the kiln fuel "
-                    "capacity it can cover."
-                ),
-                metadata=self.metadata,
-            ),
-            unit="Euro/GW",
+        if name not in self.RETROFIT_INVESTMENT:
+            raise ValueError(f"Retrofit CAPEX for {name} is not defined.")
+        inflation = ECBInflation(source_path=self.source_path).get_inflation_rate(
+            base_year=self.MONEY_YEAR, target_year=price_year
         )
-        return attr
+        return (
+            self.RETROFIT_INVESTMENT[name] * inflation / self.REFERENCE_CLINKER_CAPACITY
+        )
+
+    def get_retrofit_assumption_description(self, name: str) -> str:
+        """Describe the ECRA assumptions for one cement-fuel retrofit.
+
+        Args:
+            name: Name of the cement-fuel retrofit technology.
+
+        Returns:
+            str: Element-specific description of total CAPEX, maximum substitution,
+                and supporting ECRA evidence. Monetary values are in EUR2020.
+
+        Raises:
+            ValueError: If no retrofit assumptions are defined for the technology.
+        """
+        if name not in self.RETROFIT_INVESTMENT or name not in self.RETROFIT_EVIDENCE:
+            raise ValueError(f"Retrofit assumptions for {name} are not defined.")
+        fuel = name.removesuffix("_to_cement_fuel").replace("_", " ")
+        investment_million_euro = self.RETROFIT_INVESTMENT[name] / 1e6
+        substitution_potential = self.get_substitution_potential(name)
+        return (
+            f"The {fuel} retrofit uses total CAPEX of EUR "
+            f"{investment_million_euro:g} million (EUR2020) and a maximum "
+            f"substitution share of {substitution_potential:.0%}. "
+            f"{self.RETROFIT_EVIDENCE[name]}"
+        )

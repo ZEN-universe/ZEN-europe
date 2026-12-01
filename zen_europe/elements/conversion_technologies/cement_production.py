@@ -13,7 +13,9 @@ from zen_europe.datasets.datasets.technology.cement_production_gardarsdottir imp
 if TYPE_CHECKING:
     from zen_creator.model import Model
 
-from zen_creator import Attribute, ConversionTechnology
+from zen_creator import AssumptionInformation, Attribute, ConversionTechnology
+
+from zen_europe.datasets.dataset_collections.clinker_data import ClinkerData
 
 
 class CementProduction(ConversionTechnology):
@@ -77,6 +79,20 @@ class CementProduction(ConversionTechnology):
             return cement_dataset.get_construction_time(self)
         else:
             return self.construction_time
+
+    def _set_capacity_existing(self) -> Attribute:
+        """Set existing cement-kiln capacity from node-level clinker demand."""
+        if self.settings.investment.use_existing_capacities:
+            return ClinkerData(
+                source_path=self.source_path
+            ).get_capacity_existing_cement_production(self)
+        return self.capacity_existing.set_data(
+            default_value=0,
+            df=None,
+            source=AssumptionInformation(
+                description="We do not consider existing capacities."
+            ),
+        )
 
     def _set_conversion_factor(self) -> Attribute:
         """

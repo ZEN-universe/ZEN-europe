@@ -18,7 +18,9 @@ class MaterialEconomics(Dataset[dict[str, pd.DataFrame]]):
     This class implements the specific behavior for the Material Economics dataset.
     """
 
-    _CARBON_INTENSITY_CEMENT_KILN = 0.54  # tCO2/tproduct
+    # Material Economics (2019), cement-sector reference values.
+    CLINKER_CARBON_INTENSITY_TCO2_PER_T_CLINKER = 0.54
+    KILN_FUEL_INTENSITY_GJ_PER_T_CLINKER = 3.7
     name = "material_economics"
 
     def __init__(self, source_path: Path | str | None = None):
@@ -50,6 +52,14 @@ class MaterialEconomics(Dataset[dict[str, pd.DataFrame]]):
         return data
 
     # -------- methods ------------------------
+    def get_reference_clinker_carbon_intensity(self) -> float:
+        """Return reference clinker process emissions in tCO2/t clinker."""
+        return self.CLINKER_CARBON_INTENSITY_TCO2_PER_T_CLINKER
+
+    def get_reference_kiln_fuel_intensity(self) -> float:
+        """Return reference cement-kiln fuel use in GJ/t clinker."""
+        return self.KILN_FUEL_INTENSITY_GJ_PER_T_CLINKER
+
     def get_secondary_steel_ratios(self) -> tuple[float, float]:
         """
         Get the secondary steel ratios.
@@ -82,7 +92,7 @@ class MaterialEconomics(Dataset[dict[str, pd.DataFrame]]):
         """
         attr = element.carbon_intensity_technology
         attr.set_data(
-            default_value=self._CARBON_INTENSITY_CEMENT_KILN,
+            default_value=self.get_reference_clinker_carbon_intensity(),
             unit="ton/tproduct",
             source=SourceInformation(
                 description=(
@@ -93,17 +103,3 @@ class MaterialEconomics(Dataset[dict[str, pd.DataFrame]]):
             ),
         )
         return attr
-
-    def get_fuel_consumption_cement_kiln(self) -> float:
-        """
-        Get the fuel consumption for cement kilns.
-
-        This method retrieves the fuel consumption for cement kilns and returns it as a
-        float.
-
-        unit: GJ/tproduct
-
-        Returns:
-            A float representing the fuel consumption for cement kilns.
-        """
-        return 3.7

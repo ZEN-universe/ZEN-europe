@@ -9,24 +9,43 @@ if TYPE_CHECKING:
 
     from zen_creator.elements.carriers.carrier import Carrier
 import pandas as pd
-from zen_creator import Attribute, ConversionTechnology
+from zen_creator import AssumptionInformation, Attribute, ConversionTechnology
 from zen_creator.datasets.datasets.dataset import Dataset
 from zen_creator.datasets.datasets.metadata import MetaData, SourceInformation
 
 from zen_europe.utils.constants import Constants
 from zen_europe.utils.utils import class_attribute
 
-# fuel consumption of the cement kiln routes (GJ/t clinker); hydrogen and waste are
-# the alternative fuel mix
+# Fuel consumption of the cement-kiln routes in GJ/t clinker. Values except oil are
+# from AIDRES Chapter 6, Table 16. Oil is assumed to lie halfway between hard coal
+# and natural gas because AIDRES does not provide a separate oil route.
 CEMENT_FUEL_CONSUMPTION = {
     "hard_coal": 2.13,
     "hydrogen": 2.46,
     "biomass": 2.77,
     "waste": 2.46,
+    "oil": (2.13 + 2.16) / 2,
+    "natural_gas": 2.16,
 }
-# kiln fuel input per kiln fuel output of the glass routes, weighted by production
+
+# Fuel mix of existing cement plants from AIDRES Chapter 6.1 (p. 47). Oil and
+# natural gas are set to zero to retain a consistent AIDRES baseline. Small observed
+# oil/gas-related shares below 1.5% of total thermal energy are documented in
+# ClinkerData.
+EXISTING_CEMENT_FUEL_SHARE = {
+    "hydrogen_to_cement_fuel": 0.0,  # no existing capacity
+    "biomass_to_cement_fuel": 0.16,  # 16% of existing capacity
+    "waste_to_cement_fuel": 0.3,  # 30% of existing capacity
+    "coal_to_cement_fuel": 0.54,  # 54% of existing capacity
+    "oil_to_cement_fuel": 0.0,
+    "natural_gas_to_cement_fuel": 0.0,
+}
+
+
+# glass kiln fuel input per kiln fuel output of the glass routes, weighted by production
 # share, relative to the natural gas route; also used for ceramic (see docs)
-KILN_FUEL_INPUT = {"natural_gas": 1.0, "hydrogen": 1.0577, "electricity": 0.8438}
+GLASS_KILN_FUEL_INPUT = {"natural_gas": 1.0, "hydrogen": 1.0577, "electricity": 0.8438}
+
 # share of the glass fuel demand that a fuel can cover at most: the glass routes run
 # fully on natural gas, hydrogen or electricity (Tables 19, 21 and 23)
 GLASS_FUEL_MAX_SHARE = {
@@ -34,6 +53,7 @@ GLASS_FUEL_MAX_SHARE = {
     "hydrogen_to_glass_fuel": 1.0,
     "electricity_to_glass_fuel": 1.0,
 }
+
 # capex of the glass routes minus the natural gas routes (EUR/t), weighted by
 # production share (Tables 19, 21 and 23); small, so the retrofits have no capex
 GLASS_ROUTE_CAPEX_DIFFERENCE = {
@@ -65,7 +85,7 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
             author=["Luc Girardin", "Juan Correa Laguna", "Joris Valee"],
             publication="Publications Office of the European Union",
             publication_year=2023,
-            url="https://op.europa.eu/en/publication-detail/-/publication/d80943a6-5116-11ee-9220-01aa75ed71a1/language-en",
+            url="https://op.europa.eu/en/publication-detail/-/publication/577d820d-5115-11ee-9220-01aa75ed71a1/language-en",
         )
 
     def _set_path(self) -> Path | None:
@@ -252,6 +272,12 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
                 "waste": consumption["waste"] / consumption["hard_coal"]
             },
             "coal_to_cement_fuel": {"hard_coal": 1},
+            "oil_to_cement_fuel": {
+                "oil": consumption["oil"] / consumption["hard_coal"]
+            },
+            "natural_gas_to_cement_fuel": {
+                "natural_gas": consumption["natural_gas"] / consumption["hard_coal"]
+            },
         }
         assert element.name in cf, f"Conversion factor for {element.name} not found."
 
@@ -264,12 +290,24 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
             default_value=cf_car,
             source=SourceInformation(
                 description=(
-                    "The conversion factor for cement fuel technologies is based"
-                    " on the work of Aidres et al. (2023)."
+                    "The conversion factors express kiln-fuel input per unit of "
+                    "cement-fuel output relative to the hard-coal route. AIDRES "
+                    "Chapter 6, Table 16 provides the route-specific fuel "
+                    "consumption values used in these ratios."
                 ),
                 metadata=self.metadata,
             ),
         )
+        if element.name == "oil_to_cement_fuel":
+            attr.add_source(
+                AssumptionInformation(
+                    description=(
+                        "AIDRES does not report a separate oil route. Its fuel "
+                        "consumption is assumed to be halfway between the AIDRES "
+                        "hard-coal and natural-gas values."
+                    )
+                )
+            )
         return attr
 
     def get_share_capacity_existing_cement_fuel(self) -> dict[str, float]:
@@ -278,21 +316,15 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
         dataset.
 
         This method retrieves the share of existing capacity for cement fuel
-        technologies
-        from the Aidres dataset.
+        technologies from the Aidres dataset.
 
         p. 47
 
         Returns:
             The share of existing capacity of each cement fuel technology.
         """
-        existing_capacity_share = {
-            "hydrogen_to_cement_fuel": 0.0,  # no existing capacity
-            "biomass_to_cement_fuel": 0.16,  # 16% of existing capacity
-            "waste_to_cement_fuel": 0.3,  # 30% of existing capacity
-            "coal_to_cement_fuel": 0.54,  # 54% of existing capacity
-        }
-        return existing_capacity_share
+
+        return EXISTING_CEMENT_FUEL_SHARE
 
     def get_sub_processes_glass(self) -> pd.DataFrame:
         """Natural gas and electricity intensity (GJ/t) per glass route."""
@@ -351,7 +383,7 @@ class Aidres(Dataset[dict[str, pd.DataFrame]]):
             default_value=[
                 {
                     class_attribute(element, "fuel"): {
-                        "default_value": KILN_FUEL_INPUT[
+                        "default_value": GLASS_KILN_FUEL_INPUT[
                             class_attribute(element, "fuel")
                         ],
                         "unit": "GW/GW",

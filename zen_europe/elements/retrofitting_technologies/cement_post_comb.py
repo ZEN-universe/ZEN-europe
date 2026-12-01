@@ -171,7 +171,7 @@ class CementPostComb(RetrofittingTechnology):
         material_economics_dataset = MaterialEconomics(source_path=self.source_path)
         dea_dataset = DEA(source_path=self.source_path)
         clinker_carbon_intensity = (
-            material_economics_dataset._CARBON_INTENSITY_CEMENT_KILN
+            material_economics_dataset.get_reference_clinker_carbon_intensity()
         )
         carbon_capture_rate_cement = dea_dataset.get_capture_rate_CCS()
         retrofit_flow_coupling_factor = (
