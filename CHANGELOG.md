@@ -3,6 +3,14 @@
 This file gets automatically updated in ZEN-europe's continuous integration 
 procedures. Do not edit the file manually.
 
+## [Unversioned Changes] - 2026-12-01 
+
+### Maintenance Tasks 🧹
+- Fail the URL check only on HTTP 404/410 and domains that no longer resolve. Bot protection, server errors, timeouts and TLS problems are inconclusive and are now skipped with the underlying error message instead of only its type name. [[🔀 PR #85](https://github.com/ZEN-universe/ZEN-europe/pull/85) @jacob-mannhardt]
+- Retry URLs whose TLS certificate chain cannot be verified without verification, and only fail them if they return 404/410. This covers servers that omit intermediate certificates, such as ECRA. [[🔀 PR #85](https://github.com/ZEN-universe/ZEN-europe/pull/85) @jacob-mannhardt]
+- Skip base URLs ending in `/` that other collected URLs extend, such as the PECD weights prefix, since only the files appended to them are resources. [[🔀 PR #85](https://github.com/ZEN-universe/ZEN-europe/pull/85) @jacob-mannhardt]
+- Add `_WEIGHTS_PAGE` to `PanEuropeanClimateDatabase`, the browsable GitHub folder of the PECD wind weight tables, next to the raw-file prefix used for downloads. [[🔀 PR #85](https://github.com/ZEN-universe/ZEN-europe/pull/85) @jacob-mannhardt]
+
 ## [v2.2.0] - 2026-11-27 
 
 ### Bug Fixes 🐛
