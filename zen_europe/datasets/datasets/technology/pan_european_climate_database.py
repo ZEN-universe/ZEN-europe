@@ -141,6 +141,11 @@ class PanEuropeanClimateDatabase(Dataset[dict[str, pd.DataFrame]]):
     # "Existing_run.csv" variants match technology codes 20/30 = "Existing
     # technologies" and only weight regions with installed capacity in 2020; the
     # "Future_tech_runs.csv" variant matches the future offshore technology code 21.
+    # _WEIGHTS_PAGE is the browsable folder; downloads use the raw-file prefix.
+    _WEIGHTS_PAGE = (
+        "https://github.com/ecmwf-training/dss-notebooks/tree/main/"
+        "datasets/sis-energy-pecd/aggregation-pecd-regions-into-nut0/weights/PECD4.2"
+    )
     _WEIGHTS_URL = (
         "https://raw.githubusercontent.com/ecmwf-training/dss-notebooks/main/"
         "datasets/sis-energy-pecd/aggregation-pecd-regions-into-nut0/weights/PECD4.2/"
