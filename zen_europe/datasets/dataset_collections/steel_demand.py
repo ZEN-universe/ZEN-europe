@@ -76,7 +76,7 @@ class SteelDemand(DatasetCollection):
         production = (
             bgs.get_mean_crude_steel_production().reindex(nodes, fill_value=0.0)
             / Constants.HOURS_PER_YEAR
-        ) # unit: metric tonnes per hour
+        )  # unit: metric tonnes per hour
 
         share_start = (
             worldsteel.get_secondary_steel_share()
