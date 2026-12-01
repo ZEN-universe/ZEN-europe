@@ -72,7 +72,9 @@ class ClinkerData(DatasetCollection):
             pd.DataFrame: The clinker demand data.
         """
         aidres_dataset = cast(Aidres, self.data["aidres"])
-        data = aidres_dataset.get_demand(element)
+        # AIDRES reports finished cement in kt/y; normalize to t/y before combining
+        # it with the BGS values.
+        data = aidres_dataset.get_demand(element) * 1000
         bgs_dataset = cast(
             BritishGeologicalSurvey, self.data["british_geological_survey"]
         )
@@ -81,12 +83,18 @@ class ClinkerData(DatasetCollection):
             data.index
         )
 
-        for country in missing_countries:
-            data.loc[country] = bgs_dataset.get_manual_cement_demand(country)
+        bgs_cement = bgs_dataset.get_mean_finished_cement_production()
+        missing_bgs_countries = missing_countries.difference(bgs_cement.index)
+        if not missing_bgs_countries.empty:
+            raise ValueError(
+                "Finished-cement production is missing for nodes: "
+                f"{', '.join(missing_bgs_countries)}."
+            )
+        data = data.reindex(element.model.config.system.set_nodes)
+        data.loc[missing_countries, "demand"] = bgs_cement.loc[missing_countries]
 
         data = (
             data.sort_index()
-            * 1000
             / Constants.HOURS_PER_YEAR
             * aidres_dataset.get_CEM2_clinker_ratio()
         )
@@ -106,8 +114,9 @@ class ClinkerData(DatasetCollection):
             description=(
                 "Clinker demand data is derived from the Aidres dataset, which "
                 "provides demand data for various industrial sectors. For countries "
-                "not covered in the Aidres dataset,  cement demand data from the "
-                "British Geological Survey is used."
+                "not covered in the Aidres dataset, the 2020-2024 mean finished-cement "
+                "production from the British Geological Survey is used. Finished "
+                "cement is converted to clinker with the AIDRES ratio of 0.70."
             ),
             metadata=self.metadata,
         )
