@@ -6,12 +6,17 @@ Needs internet access and is deselected by default. Run with
 The URLs are collected from each dataset's metadata (``url`` and ``doi``) and
 from URL constants in the dataset classes and modules (download sources). URLs
 built at runtime (f-strings) are not covered.
+
+Only clear signs of a dead link fail: HTTP 404/410 and domains that no longer
+resolve. Everything else (bot protection, server errors, timeouts, TLS issues)
+is inconclusive and skipped with its reason.
 """
 
 from __future__ import annotations
 
 import importlib
 import inspect
+import warnings
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
@@ -19,6 +24,7 @@ from types import ModuleType
 import pytest
 import requests
 from requests.adapters import HTTPAdapter
+from urllib3.exceptions import InsecureRequestWarning, NameResolutionError
 from urllib3.util.retry import Retry
 from zen_creator import Dataset
 
@@ -34,8 +40,7 @@ HEADERS = {
         "(KHTML, like Gecko) Chrome/120.0 Safari/537.36"
     )
 }
-# answered by bot protection (Elsevier, MDPI, IEA, Zenodo, ...): inconclusive
-BLOCKED = {401, 403, 429}
+DEAD = {404, 410}
 
 
 def _dataset_modules() -> list[ModuleType]:
@@ -90,7 +95,12 @@ def _collect_urls() -> dict[str, str]:
         candidates = [metadata.url, doi, *_urls_in(list(vars(cls).values()))]
         for url in filter(None, candidates):
             urls.setdefault(url, cls.__name__)
-    return urls
+    # base URLs that downloads append file names to are not resources themselves
+    return {
+        url: source
+        for url, source in urls.items()
+        if not (url.endswith("/") and any(o != url and o.startswith(url) for o in urls))
+    }
 
 
 URLS = _collect_urls()
@@ -113,20 +123,48 @@ def session() -> Iterator[requests.Session]:
         yield s
 
 
+def _status(session: requests.Session, url: str, verify: bool = True) -> int:
+    """HTTP status of the URL, falling back to GET for servers that reject HEAD."""
+    status = session.head(
+        url, allow_redirects=True, timeout=TIMEOUT, verify=verify
+    ).status_code
+    if status >= 400:
+        # stream so large downloads are not fetched
+        with session.get(
+            url, allow_redirects=True, timeout=TIMEOUT, verify=verify, stream=True
+        ) as r:
+            status = r.status_code
+    return status
+
+
+def _cause(error: requests.RequestException) -> BaseException:
+    """The underlying urllib3 error behind a requests error."""
+    return getattr(error.args[0], "reason", error) if error.args else error
+
+
 @pytest.mark.parametrize("url", sorted(URLS))
 def test_url_is_reachable(url: str, session: requests.Session) -> None:
-    """The URL answers without a client or server error."""
+    """The URL is not gone: no HTTP 404/410 and its domain still resolves."""
+    source = URLS[url]
     try:
-        status = session.head(url, allow_redirects=True, timeout=TIMEOUT).status_code
-        if status >= 400:
-            # some servers reject HEAD; stream so large downloads are not fetched
-            with session.get(
-                url, allow_redirects=True, timeout=TIMEOUT, stream=True
-            ) as r:
-                status = r.status_code
+        try:
+            status = _status(session, url)
+        except requests.exceptions.SSLError as error:
+            # e.g. servers that omit the intermediate certificate, which browsers
+            # fetch themselves but OpenSSL does not: check reachability without TLS
+            # verification and only fail if the URL is gone
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", InsecureRequestWarning)
+                status = _status(session, url, verify=False)
+            if status not in DEAD:
+                reason = f"HTTP {status} without TLS verification ({source})"
+                pytest.skip(f"{reason}: {_cause(error)}"[:300])
     except requests.RequestException as error:
-        pytest.fail(f"{url} (used in {URLS[url]}): {type(error).__name__}")
-    if status in BLOCKED:
-        pytest.skip(f"{status} (bot protection?) from {URLS[url]}")
+        cause = _cause(error)
+        if isinstance(cause, NameResolutionError):
+            pytest.fail(f"{url} (used in {source}): domain does not resolve")
+        pytest.skip(f"{type(cause).__name__} ({source}): {cause}"[:300])
+    if status in DEAD:
+        pytest.fail(f"{url} (used in {source}): HTTP {status}")
     if status >= 400:
-        pytest.fail(f"{url} (used in {URLS[url]}): HTTP {status}")
+        pytest.skip(f"HTTP {status} ({source})")
