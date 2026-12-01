@@ -3,13 +3,31 @@
 This file gets automatically updated in ZEN-europe's continuous integration 
 procedures. Do not edit the file manually.
 
-## [Unversioned Changes] - 2026-12-01 
+## [v2.3.0] - 2026-12-01 
+
+### New Features ✨
+- Add oil-to-cement-fuel and natural-gas-to-cement-fuel retrofit technologies. Register both technologies in the retrofit package and cement sector. [[🔀 PR #83](https://github.com/ZEN-universe/ZEN-europe/pull/83) @csfunke]
+
+### Bug Fixes 🐛
+- Use the 3.7 GJ/t-clinker kiln fuel intensity consistently for cement conversion, fuel coupling, existing capacity, and retrofit CAPEX. [[🔀 PR #83](https://github.com/ZEN-universe/ZEN-europe/pull/83) @csfunke]
+- Move calculations that combine ECRA and Material Economics data into `ClinkerData`. This keeps the individual datasets independent. [[🔀 PR #83](https://github.com/ZEN-universe/ZEN-europe/pull/83) @csfunke]
+- Convert ECRA retrofit CAPEX to the configured price year and clearly document its units. [[🔀 PR #83](https://github.com/ZEN-universe/ZEN-europe/pull/83) @csfunke]
+- Use the 35% biomass substitution limit from the midpoint of ECRA’s stated range. [[🔀 PR #83](https://github.com/ZEN-universe/ZEN-europe/pull/83) @csfunke]
+
+### Documentation Changes 📝
+- Document that the oil and natural-gas conversion factors are not 1:1. Also identify the oil value as a modeling assumption because AIDRES does not provide a separate oil route. [[🔀 PR #83](https://github.com/ZEN-universe/ZEN-europe/pull/83) @csfunke]
+- Document the small observed EU oil and gas shares that are intentionally excluded from the AIDRES existing-capacity baseline. [[🔀 PR #83](https://github.com/ZEN-universe/ZEN-europe/pull/83) @csfunke]
 
 ### Maintenance Tasks 🧹
+- Add named constants and public getters for kiln fuel intensity and clinker carbon intensity. Preserve clinker-demand source information when deriving existing cement-production capacity. [[🔀 PR #83](https://github.com/ZEN-universe/ZEN-europe/pull/83) @csfunke]
 - Fail the URL check only on HTTP 404/410 and domains that no longer resolve. Bot protection, server errors, timeouts and TLS problems are inconclusive and are now skipped with the underlying error message instead of only its type name. [[🔀 PR #85](https://github.com/ZEN-universe/ZEN-europe/pull/85) @jacob-mannhardt]
 - Retry URLs whose TLS certificate chain cannot be verified without verification, and only fail them if they return 404/410. This covers servers that omit intermediate certificates, such as ECRA. [[🔀 PR #85](https://github.com/ZEN-universe/ZEN-europe/pull/85) @jacob-mannhardt]
 - Skip base URLs ending in `/` that other collected URLs extend, such as the PECD weights prefix, since only the files appended to them are resources. [[🔀 PR #85](https://github.com/ZEN-universe/ZEN-europe/pull/85) @jacob-mannhardt]
 - Add `_WEIGHTS_PAGE` to `PanEuropeanClimateDatabase`, the browsable GitHub folder of the PECD wind weight tables, next to the raw-file prefix used for downloads. [[🔀 PR #85](https://github.com/ZEN-universe/ZEN-europe/pull/85) @jacob-mannhardt]
+
+### Data Changes 📊
+- Add AIDRES-based oil and natural-gas conversion factors. Natural gas uses `2.16 / 2.13 GW/GW`, while oil uses the assumed midpoint bewteen the conversion factor for natural gas and coal `2.145 / 2.13 GW/GW`. [[🔀 PR #83](https://github.com/ZEN-universe/ZEN-europe/pull/83) @csfunke]
+- Derive existing cement-production capacity from node-level clinker demand when existing capacities are enabled. Continue using zero capacity when existing capacities are disabled. [[🔀 PR #83](https://github.com/ZEN-universe/ZEN-europe/pull/83) @csfunke]
 
 ## [v2.2.0] - 2026-11-27 
 
