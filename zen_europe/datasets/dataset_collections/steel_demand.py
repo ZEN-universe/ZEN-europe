@@ -18,10 +18,11 @@ if TYPE_CHECKING:
 from zen_creator import Attribute, ConversionTechnology, DatasetCollection
 from zen_creator.utils.attribute import SourceInformation
 
+from zen_europe.datasets.datasets.carrier.british_geological_survey import (
+    BritishGeologicalSurvey,
+)
 from zen_europe.datasets.datasets.carrier.manual_steel_demand import (
-    Eurofer,
     GlobalIronSteelTracker,
-    TradeEconomics,
     WorldSteelInFigures2025,
 )
 from zen_europe.datasets.datasets.carrier.material_economics import MaterialEconomics
@@ -43,10 +44,9 @@ class SteelDemand(DatasetCollection):
             raise ValueError("source_path must be set to load the dataset collection.")
 
         return {
-            "eurofer": Eurofer(self.source_path),
+            "british_geological_survey": BritishGeologicalSurvey(self.source_path),
             "worldsteel_2025": WorldSteelInFigures2025(self.source_path),
             "global_iron_steel_tracker": GlobalIronSteelTracker(self.source_path),
-            "trade_economics": TradeEconomics(self.source_path),
             "material_economics": MaterialEconomics(self.source_path),
         }
 
@@ -57,9 +57,8 @@ class SteelDemand(DatasetCollection):
         Calculate the steel production per node and the share of the element's route
         per node and year.
 
-        The production is the 2020-2024 mean of Eurofer; nodes missing there take the
-        2024 worldsteel production (PT, UK), NO and CH the manual values. The secondary
-        share starts at the 2024 electric arc furnace share of each node.
+        Production is the 2020-2024 mean reported by the British Geological Survey.
+        The secondary share starts at the 2024 electric arc furnace share of each node.
         We assume that in 2050, every node reaches at least the 60% secondary share
         of Material Economics. This raises the total secondary share of all nodes
         above the Material Economics share.
@@ -68,22 +67,16 @@ class SteelDemand(DatasetCollection):
         secondary share of all nodes together ends at the Material Economics end share.
         Revisit once scrap is implemented.
         """
-        eurofer = cast(Eurofer, self.data["eurofer"])
+        bgs = cast(BritishGeologicalSurvey, self.data["british_geological_survey"])
         worldsteel = cast(WorldSteelInFigures2025, self.data["worldsteel_2025"])
         tracker = cast(GlobalIronSteelTracker, self.data["global_iron_steel_tracker"])
-        trade_economics = cast(TradeEconomics, self.data["trade_economics"])
         material_economics = cast(MaterialEconomics, self.data["material_economics"])
         nodes = pd.Index(element.model.config.system.set_nodes, name="node")
 
-        production = eurofer.get_crude_steel_output().combine_first(
-            worldsteel.get_crude_steel_production()
-        )
-        production["NO"] = trade_economics.get_manual_steel_demand_trade_economics("NO")
-        production["CH"] = eurofer.get_manual_steel_demand_eurofer("CH")
-        # worldsteel lists every EU producer, so the other nodes produce no steel
         production = (
-            production.reindex(nodes, fill_value=0.0) * 1000 / Constants.HOURS_PER_YEAR
-        )  # Mt/a -> kt/h
+            bgs.get_mean_crude_steel_production().reindex(nodes, fill_value=0.0)
+            / Constants.HOURS_PER_YEAR
+        )  # unit: metric tonnes per hour
 
         share_start = (
             worldsteel.get_secondary_steel_share()
@@ -111,11 +104,11 @@ class SteelDemand(DatasetCollection):
         yearly_variation.name = "demand_yearly_variation"
         source = SourceInformation(
             description=(
-                "The steel demand is the crude steel production per node (Eurofer "
-                "2020-2024 mean; worldsteel 2024 for PT and UK; TradeEconomics for NO "
-                "and Eurofer EU exports for CH), given as the default demand, times "
-                "the yearly share of the route as the yearly variation. The secondary "
-                "share starts at the 2024 electric arc furnace share per node "
+                "The steel demand is the 2020-2024 mean crude steel production per "
+                "node from British Geological Survey's World Mineral Production "
+                "2020-24, given as the default demand, times the yearly share of the "
+                "route as the yearly variation. The secondary share starts at the "
+                "2024 electric arc furnace share per node "
                 "(worldsteel; Global Iron and Steel Tracker for CH and NO) and is "
                 "interpolated linearly to its 2050 value, which is at least the "
                 "Material Economics end share (60%) at every node."
@@ -166,9 +159,9 @@ class SteelDemand(DatasetCollection):
                 "It is assumed that all current primary steel demand is based on the "
                 "BF-BOF route, and all current secondary steel demand is based on the "
                 "EAF route. The current steel demand is the crude steel production "
-                "per node (Eurofer, worldsteel, TradeEconomics) times its 2024 oxygen "
-                "or electric arc furnace share (worldsteel, Global Iron and Steel "
-                "Tracker)."
+                "per node (British Geological Survey 2020-2024 mean) times its "
+                "2024 oxygen or electric arc furnace share (worldsteel, Global Iron "
+                "and Steel Tracker)."
             ),
             metadata=self.metadata,
         )
