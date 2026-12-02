@@ -3,6 +3,21 @@
 This file gets automatically updated in ZEN-europe's continuous integration 
 procedures. Do not edit the file manually.
 
+## [v2.4.0] - 2026-12-02 
+
+### Bug Fixes 🐛
+- Derive country-level steel demand exclusively from the BGS five-year crude-steel production averages. Assign zero production to model countries absent from the BGS table while retaining World Steel and the Global Iron & Steel Tracker for primary and secondary route shares. [[🔀 PR #88](https://github.com/ZEN-universe/ZEN-europe/pull/88) @csfunke]
+- Update the BGS finished-cement fallback for clinker demand to use the 2020–2024 average. Normalize AIDRES and BGS values to tonnes per year before applying the existing 0.70 clinker-to-cement ratio. [[🔀 PR #88](https://github.com/ZEN-universe/ZEN-europe/pull/88) @csfunke]
+
+### Documentation Changes 📝
+- Update BGS metadata and source descriptions to reference the 2026 *World Mineral Production 2020–24* publication, its authors, ISBN, and data-processing assumptions. [[🔀 PR #88](https://github.com/ZEN-universe/ZEN-europe/pull/88) @csfunke]
+
+### Maintenance Tasks 🧹
+- Remove the unused Eurofer and Trading Economics dataset classes, exports, and production overrides. Remove the World Steel production series while retaining its steelmaking-route shares. [[🔀 PR #88](https://github.com/ZEN-universe/ZEN-europe/pull/88) @csfunke]
+
+### Data Changes 📊
+- Add the complete European crude-steel and finished-cement production tables from BGS for 2020–2024. Store annual values in metric tonnes per year and expose accessors for both annual data and five-year averages. [[🔀 PR #88](https://github.com/ZEN-universe/ZEN-europe/pull/88) @csfunke]
+
 ## [v2.3.0] - 2026-12-01 
 
 ### New Features ✨
