@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import io
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 import requests
@@ -120,13 +120,14 @@ class USGSAmmoniaProduction(Dataset[pd.DataFrame]):
         header_row = int(header_rows.index[0])
 
         year_columns: dict[int, int] = {}
-        for column, value in raw.loc[header_row].items():
+        for column_idx, value in enumerate(raw.iloc[header_row].tolist()):
             try:
                 year = int(value)
             except (TypeError, ValueError, OverflowError):
                 continue
             if year in _AVERAGE_YEARS:
-                year_columns[year] = int(column)
+                year_columns[year] = column_idx
+
         missing_years = sorted(set(_AVERAGE_YEARS).difference(year_columns))
         if missing_years:
             raise ValueError(
@@ -134,15 +135,15 @@ class USGSAmmoniaProduction(Dataset[pd.DataFrame]):
                 f"{missing_years}."
             )
 
-        table = pd.DataFrame(
-            {
-                "country": raw.iloc[header_row + 1 :, 0],
-                **{
-                    year: raw.iloc[header_row + 1 :, column]
-                    for year, column in year_columns.items()
-                },
-            }
-        )
+        columns_data: dict[Any, pd.Series[Any]] = {
+            "country": raw.iloc[header_row + 1 :, 0],
+            **{
+                year: raw.iloc[header_row + 1 :, column]
+                for year, column in year_columns.items()
+            },
+        }
+        table = pd.DataFrame(columns_data)
+
         country_names = table.pop("country").astype(str).str.strip()
         country_names = country_names.replace(_COUNTRY_ALIASES)
         table.index = convert_country_names(country_names)
