@@ -3,6 +3,18 @@
 This file gets automatically updated in ZEN-europe's continuous integration 
 procedures. Do not edit the file manually.
 
+## [v2.5.0] - 2026-12-03 
+
+### Bug Fixes 🐛
+- Point the source URL of the DEA technology data for industrial process heat to the direct download link. The previous URL was the landing page, so a fresh download failed; the workbook was re-downloaded and its cell contents are unchanged. [[🔀 PR #91](https://github.com/ZEN-universe/ZEN-europe/pull/91) @jacob-mannhardt]
+
+### Maintenance Tasks 🧹
+- Add the `FuelPrices` collection, the `WorldBankPinkSheet` and `TYNDP2026FuelPrices` datasets, the `average_over_model_years` utility and unit tests in `tests/unit/test_fuel_prices.py`. The Pink Sheet download is cached in `02-carrier/fuel_prices`, registered in `CACHE_PROVIDERS` with the `overwrite_world_bank_pink_sheet` flag, and git-ignored; the TYNDP 2020 fuel price dataset is removed, and the BNEF dataset is no longer used by any element. [[🔀 PR #91](https://github.com/ZEN-universe/ZEN-europe/pull/91) @jacob-mannhardt]
+
+### Data Changes 📊
+- Take the import prices of natural gas, LNG, hard coal and crude oil from the World Bank Pink Sheet in the reference year and from Table 6 of the TYNDP 2026 scenarios from 2030 on. The reference-year price is the average of the monthly TTF, Richards Bay coal and Brent benchmarks available for that year, converted to Euro/MWh on net calorific value with the ECB exchange rate and HICP; the years between the reference year and 2030 and between the table years are interpolated linearly, and each model year takes the mean over the calendar years it represents. Oil, gasoline and diesel follow the crude oil path as before. [[🔀 PR #91](https://github.com/ZEN-universe/ZEN-europe/pull/91) @jacob-mannhardt]
+- Take the lignite and uranium prices from Table 6 of the TYNDP 2026 scenarios instead of the TYNDP 2020 values. Lignite is now node-specific by the country groups of the table, with the mean over all listed countries for nodes in no group, and both fuels use the 2030 value for the years before 2030. [[🔀 PR #91](https://github.com/ZEN-universe/ZEN-europe/pull/91) @jacob-mannhardt]
+
 ## [v2.4.0] - 2026-12-02 
 
 ### Bug Fixes 🐛
