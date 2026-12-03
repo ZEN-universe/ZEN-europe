@@ -45,7 +45,7 @@ class Olefin(Carrier):
         if self.settings.availability.allow_all_demand_shedding:
             return Attribute(
                 "price_shed_demand",
-                default_value=1e4,
+                default_value=1e5,
                 element=self,
                 unit="Euro/tproduct",
             )
