@@ -31,10 +31,12 @@ class CombinedHeatAndPower(DatasetCollection):
     CHP part and an electricity-only part, assuming that both run the same full load
     hours. The CHP electricity that Eurostat reports beyond that share stems from
     the condensing operation of extraction plants, which the electricity-only part
-    covers. The CHP flag of PowerPlantMatching is not used: it stems almost only
-    from the German Marktstammdatenregister, so it misses most CHP plants elsewhere.
-    The heat capacity of the CHP plants replaces the district heating boilers of
-    their fuel.
+    covers. The CHP flag of PowerPlantMatching only decides which plants, and so
+    which years of construction, make up the CHP part: it stems almost only from
+    the German Marktstammdatenregister, which flags every plant with heat
+    extraction, so it misses most CHP plants elsewhere and overstates them in
+    Germany. The heat capacity of the CHP plants replaces the district heating
+    boilers of their fuel.
     """
 
     name = "combined_heat_and_power"
@@ -113,19 +115,43 @@ class CombinedHeatAndPower(DatasetCollection):
 
     def calculate_capacity_existing(self, element: ConversionTechnology) -> pd.Series:
         """Today's fleet of a CHP technology or of its electricity-only plant
-        [GW electricity], per node and year of construction. The plant keeps the
-        whole fleet if its CHP technology is not in the model."""
+        [GW electricity], per node and year of construction.
+
+        The CHP share sets how much of the fleet of a node is CHP, and the CHP
+        flag of PowerPlantMatching sets which plants: the CHP capacity is taken
+        from the flagged plants first, scaled down evenly if they exceed it, and
+        the rest evenly from the other plants. The plant keeps the whole fleet if
+        its CHP technology is not in the model."""
         chp = self._chp_name(element)
         ppm = cast(PowerPlantMatching, self.data["powerplantmatching"])
-        fleet = ppm.calculate_capacity_existing(
-            element, proxy_element_name=self.PLANTS[chp]
+        flagged, other = (
+            ppm.calculate_capacity_existing(
+                element, proxy_element_name=self.PLANTS[chp], chp=is_flagged
+            )
+            for is_flagged in (True, False)
+        )
+        nodes = element.model.config.system.set_nodes
+        total_flagged, total_other = (
+            fleet.groupby(level="node").sum().reindex(nodes, fill_value=0)
+            for fleet in (flagged, other)
         )
         share = self.calculate_chp_share(element)
+        if chp not in element.model.conversion_technologies:
+            share = share * 0
+        target = share * (total_flagged + total_other)
+        from_flagged = target.clip(upper=total_flagged)
+        # the CHP part of the flagged and of the other plants per node
+        parts = (
+            (from_flagged / total_flagged).fillna(0),
+            ((target - from_flagged) / total_other).fillna(0),
+        )
         if element.name != chp:
-            in_model = chp in element.model.conversion_technologies
-            share = 1 - share if in_model else share * 0
-        nodes = fleet.index.get_level_values("node")
-        return format_capacity_existing(fleet * share.loc[nodes].to_numpy())
+            parts = (1 - parts[0], 1 - parts[1])
+        capacity = pd.concat(
+            fleet * part.loc[fleet.index.get_level_values("node")].to_numpy()
+            for fleet, part in zip((flagged, other), parts, strict=True)
+        )
+        return format_capacity_existing(capacity.groupby(level=[0, 1]).sum())
 
     def get_capacity_existing(self, element: ConversionTechnology) -> Attribute:
         """Get the existing capacity of a CHP technology or of its
@@ -142,7 +168,9 @@ class CombinedHeatAndPower(DatasetCollection):
                     "the electricity that comes with the gross heat production of "
                     "the main activity CHP plants at the heat-to-electricity ratio "
                     "of all nodes. Nodes without Eurostat data take the share of all "
-                    "nodes."
+                    "nodes. The CHP part is taken from the plants that "
+                    "PowerPlantMatching flags as CHP first (scaled down evenly if "
+                    "they exceed it), and the rest evenly from the other plants."
                 ),
                 metadata=self.metadata,
             ),

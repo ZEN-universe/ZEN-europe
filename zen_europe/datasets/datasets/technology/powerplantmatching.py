@@ -107,55 +107,49 @@ class PowerPlantMatching(Dataset[pd.DataFrame]):
             raise ValueError("source_path must be set to load the dataset.")
         return Path(self.source_path) / "03-technology" / "capacity_existing"
 
-    def _is_stale(self, cache_path: Path) -> bool:
-        """Whether the cache holds technologies that the mapping no longer has, e.g.
-        after a technology was renamed, so that it has to be rebuilt."""
-        cached = pd.read_feather(cache_path, columns=["technology"])["technology"]
-        return not set(cached).issubset(self.TECHNOLOGY_MAPPING)
-
     def _set_data(self) -> pd.DataFrame:
         overwrite = get_active_cache_settings().overwrite_powerplantmatching
         cache_path = self.path / "processed_powerplantmatching_data_raw.feather"
-        if overwrite or not os.path.exists(cache_path) or self._is_stale(cache_path):
-            # imported here because powerplantmatching pulls in matplotlib and
-            # is only needed when the processed file has not been cached yet
-            import powerplantmatching as ppm
+        if not overwrite and os.path.exists(cache_path):
+            data = pd.read_feather(cache_path)
+            # caches written before the CHP flag ("Set") was kept, or before a
+            # technology was renamed, are rebuilt
+            if "Set" in data.columns and set(data["technology"]).issubset(
+                self.TECHNOLOGY_MAPPING
+            ):
+                return data
+        # imported here because powerplantmatching pulls in matplotlib and
+        # is only needed when the processed file has not been cached yet
+        import powerplantmatching as ppm
 
-            data = ppm.powerplants(from_url=True)
-            logging.info(f"Before filtering: {len(data)} power plants")
-            data = data[data["DateIn"].notna()]
-            data["year"] = data["DateIn"].astype(int)
-            data["node"] = convert_country_names(data["Country"])
-            data = data[data["node"].notna()]
-            logging.info(
-                f"After removing nan years and nodes: {len(data)} power plants"
-            )
-            data["technology"] = self._assign_technology(data, self.TECHNOLOGY_MAPPING)
-            data = data[data["technology"].notna()]
-            logging.info(f"After assigning technologies: {len(data)} power plants")
-            data_raw = data[
-                [
-                    "Name",
-                    "Country",
-                    "Capacity",
-                    "DateIn",
-                    "DateRetrofit",
-                    "DateOut",
-                    "lat",
-                    "lon",
-                    "StorageCapacity_MWh",
-                    "year",
-                    "node",
-                    "technology",
-                ]
+        data = ppm.powerplants(from_url=True)
+        logging.info(f"Before filtering: {len(data)} power plants")
+        data = data[data["DateIn"].notna()]
+        data["year"] = data["DateIn"].astype(int)
+        data["node"] = convert_country_names(data["Country"])
+        data = data[data["node"].notna()]
+        logging.info(f"After removing nan years and nodes: {len(data)} power plants")
+        data["technology"] = self._assign_technology(data, self.TECHNOLOGY_MAPPING)
+        data = data[data["technology"].notna()]
+        logging.info(f"After assigning technologies: {len(data)} power plants")
+        data = data[
+            [
+                "Name",
+                "Country",
+                "Capacity",
+                "DateIn",
+                "DateRetrofit",
+                "DateOut",
+                "lat",
+                "lon",
+                "StorageCapacity_MWh",
+                "Set",
+                "year",
+                "node",
+                "technology",
             ]
-            data_raw.to_feather(
-                self.path / "processed_powerplantmatching_data_raw.feather"
-            )
-        else:
-            data = pd.read_feather(
-                self.path / "processed_powerplantmatching_data_raw.feather"
-            )
+        ].reset_index(drop=True)
+        data.to_feather(cache_path)
         return data
 
     # -------- methods ------------------------
@@ -164,6 +158,7 @@ class PowerPlantMatching(Dataset[pd.DataFrame]):
         element: Technology,
         min_capacity: float = 0.0,
         proxy_element_name: str | None = None,
+        chp: bool | None = None,
     ) -> pd.Series:
         """
         Calculate today's fleet of a technology without writing it to the element,
@@ -174,26 +169,30 @@ class PowerPlantMatching(Dataset[pd.DataFrame]):
             element: The element for which to calculate the existing capacity.
             min_capacity: Plants below this capacity (MW) are left out.
             proxy_element_name: Take the plants of this technology instead.
+            chp: Take only the plants that are (True) or are not (False) flagged
+                as combined heat and power plants; all plants if None.
 
         Returns:
             pd.Series: The capacity (GW) per node and year of construction.
         """
         technology = proxy_element_name or element.name
-        data_raw = self.data.copy()
-        data_raw = data_raw[
-            (
+        data_raw = self.data
+        assert technology in data_raw["technology"].unique(), (
+            f"Existing capacity data for {technology} is not available in the "
+            "PowerPlantMatching dataset."
+        )
+        selected = (
+            (data_raw["technology"] == technology)
+            & (
                 data_raw["DateOut"].isna()
                 | (data_raw["DateOut"] > element.settings.time.reference_year)
             )
             & (data_raw["Capacity"] >= min_capacity)
-        ]
-        data = data_raw.groupby(["technology", "node", "year"])["Capacity"].sum()
-        data = data.sort_index() / 1000  # convert MW to GW
-        assert technology in data.index.get_level_values(0), (
-            f"Existing capacity data for {technology} is not available in the "
-            "PowerPlantMatching dataset."
         )
-        data = data.loc[technology]
+        if chp is not None:
+            selected &= (data_raw["Set"] == "CHP") == chp
+        data = data_raw[selected].groupby(["node", "year"])["Capacity"].sum()
+        data = data.sort_index() / 1000  # convert MW to GW
         reference_year = element.settings.time.reference_year
         data = data[data.index.get_level_values("year") < reference_year]
         return format_capacity_existing(data)
