@@ -7,6 +7,9 @@ from zen_creator import Attribute, RetrofittingTechnology
 from zen_europe.datasets.dataset_collections.glass_production_data import (
     GlassProductionData,
 )
+from zen_europe.datasets.dataset_collections.industry_heat_supply import (
+    IndustryHeatSupply,
+)
 from zen_europe.datasets.dataset_collections.industry_production_data import (
     IndustryProductionData,
 )
@@ -75,6 +78,14 @@ class ElectricityToGlassFuel(RetrofittingTechnology):
     def _set_capex_specific_conversion(self) -> Attribute:
         """No capex: AIDRES capex as the natural gas routes."""
         return Aidres(self.source_path).get_capex_specific_conversion_glass_fuel(self)
+
+    def _set_capacity_existing(self) -> Attribute:
+        """Today's all-electric glass furnaces."""
+        if not self.settings.investment.use_existing_capacities:
+            return self.capacity_existing
+        return IndustryHeatSupply(
+            self.settings, self.source_path
+        ).get_capacity_existing_electric_kiln_fuel(self)
 
     def _set_max_diffusion_rate(self) -> Attribute:
         """Max diffusion rate of hydrogen_to_cement_fuel."""

@@ -36,6 +36,7 @@ from zen_europe.datasets.datasets.carrier.jrc_idees import (
     NODES_WITHOUT_IDEES,
 )
 from zen_europe.datasets.datasets.technology.bever2024 import Bever2024
+from zen_europe.datasets.datasets.technology.feve_2024 import Feve2024
 from zen_europe.datasets.datasets.technology.stark2025 import Stark2025
 from zen_europe.utils.utils import (
     calculate_capacity_addition_from_cumulative,
@@ -120,6 +121,7 @@ class IndustryHeatSupply(DatasetCollection):
             ),
             "stark2025": Stark2025(self.source_path),
             "bever2024": Bever2024(self.source_path),
+            "feve_2024": Feve2024(self.source_path),
         }
 
     # ---------- boilers ----------
@@ -349,7 +351,8 @@ class IndustryHeatSupply(DatasetCollection):
     def get_capacity_existing_kiln_fuel(
         self, element: ConversionTechnology
     ) -> Attribute:
-        """Get today's natural gas demand of the sector's kilns or furnaces."""
+        """Get today's natural gas demand of the sector's kilns or furnaces, minus
+        the fuel of the all-electric furnaces."""
         capacity = self._production_data(
             class_attribute(element, "sector")
         ).calculate_production(
@@ -357,6 +360,8 @@ class IndustryHeatSupply(DatasetCollection):
         ) * self._kiln_fuel_intensity(
             element
         )
+        electric = self._electric_furnace_fuel(element).groupby(level="node").sum()
+        capacity = capacity.sub(electric, fill_value=0.0).clip(lower=0.0)
         data = capacity.to_frame(element.settings.time.reference_year - 1)
         capacity_addition = calculate_capacity_addition_from_cumulative(data, element)
         return element.capacity_existing.set_data(
@@ -366,7 +371,27 @@ class IndustryHeatSupply(DatasetCollection):
             source=SourceInformation(
                 description=(
                     "The existing capacity equals the natural gas demand of today's "
-                    "kilns and furnaces."
+                    "kilns and furnaces, minus the fuel of the all-electric glass "
+                    "furnaces (FEVE Decarbonisation Report 2024)."
+                ),
+                metadata=self.metadata,
+            ),
+        )
+
+    def get_capacity_existing_electric_kiln_fuel(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """Get the fuel of today's all-electric glass furnaces."""
+        return element.capacity_existing.set_data(
+            default_value=0.0,
+            unit="GW",
+            df=format_capacity_existing(self._electric_furnace_fuel(element)),
+            source=SourceInformation(
+                description=(
+                    "The all-electric container glass furnaces with a stated capacity "
+                    "in the FEVE Decarbonisation Report 2024 (p. 18): Verallia "
+                    "Cognac (FR, 2024, 180 t/day) and Heinz-Glas Piesau (DE, 2024, 70 "
+                    "t/day), times the glass fuel per tonne of glass."
                 ),
                 metadata=self.metadata,
             ),
@@ -428,6 +453,18 @@ class IndustryHeatSupply(DatasetCollection):
                 metadata=self.metadata,
             ),
         )
+
+    def _electric_furnace_fuel(self, element: ConversionTechnology) -> pd.Series:
+        """Glass fuel (GW) of the all-electric glass furnaces per node and year of
+        construction; empty for the other sectors."""
+        production = cast(
+            Feve2024, self.data["feve_2024"]
+        ).get_electric_furnace_production()
+        if class_attribute(element, "sector") != "glass":
+            return production.iloc[:0]
+        nodes = element.model.config.system.set_nodes
+        production = production[production.index.get_level_values(0).isin(nodes)]
+        return production * self._kiln_fuel_intensity(element)
 
     def _kiln_fuel_intensity(self, element: ConversionTechnology) -> float:
         sector = class_attribute(element, "sector")
