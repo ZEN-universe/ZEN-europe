@@ -80,17 +80,18 @@ class DACCapacitiesZurbriggen(Dataset[pd.DataFrame]):
 
         We allocate all icelandic storage projects to Norway,
         as we don't have a separate country in the model for Iceland.
+        Only operational projects, projects under construction and projects with a
+        final investment decision enter.
         """
         data = self._projects
+        # TODO revisit FID: only projects under construction should enter. The FID
+        # project (Norsk e-Fuel phase 1, 300 kt/yr, 2024) is kept for now. The
+        # database also lists Orca and Mammoth more than once.
         data = data[
-            data["Status"].isin(
-                [
-                    "Operational",
-                    "Under Construction ",
-                    "Design and Engineering Phase",
-                    "FID",
-                ]
-            )
+            data["Status"]
+            .astype(str)
+            .str.strip()
+            .isin(["Operational", "Under Construction", "FID"])
         ].copy()
         data["node"] = convert_ISO3_to_ISO2(data["Country"])
         data["node"] = data["node"].replace({"IS": "NO"})
@@ -163,7 +164,9 @@ class DACCapacitiesZurbriggen(Dataset[pd.DataFrame]):
                 description=(
                     "The existing DAC capacity is based on the Zurbriggen et al. paper "
                     "'Short-term action is key for gigaton-scale Direct Air Capture by "
-                    "2050'."
+                    "2050': the operational projects, the projects under construction "
+                    "and those with a final investment decision; icelandic projects "
+                    "are allocated to Norway."
                 ),
                 metadata=self.metadata,
             ),
