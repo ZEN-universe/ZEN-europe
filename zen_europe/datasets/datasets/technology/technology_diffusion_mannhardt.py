@@ -43,7 +43,7 @@ class TechnologyDiffusionMannhardt(Dataset[dict[str, pd.DataFrame]]):
     REFERENCE_TECHNOLOGIES = {
         "LOW": "wind offshore",
         "MEDIUM": "wind onshore",
-        "HIGH": "photovoltaics",
+        "HIGH": "photovoltaics_utility",
         "VERY_HIGH": "battery electric vehicles",
     }
 
@@ -119,7 +119,8 @@ class TechnologyDiffusionMannhardt(Dataset[dict[str, pd.DataFrame]]):
         "waste_to_cement_fuel",
         "oil_to_cement_fuel",
         "natural_gas_to_cement_fuel",
-        "photovoltaics",
+        "photovoltaics_utility",
+        "photovoltaics_rooftop",
         "natural_gas_boiler",
         "heat_pump",
         "oil_boiler",
