@@ -9,6 +9,9 @@ from zen_europe.datasets.dataset_collections.technology_cost_database import (
 )
 from zen_europe.datasets.datasets.financial.dea import DEA
 from zen_europe.datasets.datasets.technology.hydrogen_europe import HydrogenEurope
+from zen_europe.datasets.datasets.technology.hydrogen_europe_2026 import (
+    HydrogenEurope2026,
+)
 from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
     TechnologyDiffusionMannhardt,
 )
@@ -23,6 +26,10 @@ from zen_creator import (
     ConversionTechnology,
     SourceInformation,
 )
+
+# year in which the electrolysers under construction come online; with two-year steps,
+# they are available from 2028 on
+UNDER_CONSTRUCTION_ONLINE_YEAR = 2027
 
 
 class Electrolysis(ConversionTechnology):
@@ -184,20 +191,47 @@ class Electrolysis(ConversionTechnology):
             Attribute: An Attribute object containing the existing capacity data.
         """
         if self.settings.investment.use_existing_capacities:
-            hydrogen_europe_dataset = HydrogenEurope(source_path=self.source_path)
-            raw_capacity = hydrogen_europe_dataset.get_capacity_existing()
-            cf = self._electricity_conversion_factor()
-            capacity_existing = format_capacity_existing(
-                cast(pd.Series, raw_capacity.squeeze()) / cf
+            he_2026 = HydrogenEurope2026(source_path=self.source_path)
+            # the 'other' countries of 2026 are split by their 2024 capacities
+            he_2024 = cast(
+                pd.Series,
+                HydrogenEurope(source_path=self.source_path)
+                .get_capacity_existing()
+                .squeeze(),
             )
+            named = list(he_2026.INSTALLED)
+            other = he_2024[~he_2024.index.get_level_values("node").isin(named)]
+            other = other.groupby(level="node").sum()
+            raw_capacity = pd.concat(
+                [
+                    he_2026.get_capacity_installed(other / other.sum()),
+                    he_2026.get_capacity_under_construction(
+                        UNDER_CONSTRUCTION_ONLINE_YEAR
+                    ),
+                ]
+            )
+            raw_capacity = raw_capacity.groupby(level=[0, 1]).sum()
+            nodes = self.model.config.system.set_nodes
+            raw_capacity = raw_capacity[
+                raw_capacity.index.get_level_values(0).isin(nodes)
+            ]
+            cf = self._electricity_conversion_factor()
+            capacity_existing = format_capacity_existing(raw_capacity / cf)
             attr = self.capacity_existing
             source = SourceInformation(
                 description=(
-                    "The existing capacity of electrolysis is based on data from "
-                    "Hydrogen Europe (2024). The data is reported in electricity "
+                    "The installed electrolysis capacity per country and year is "
+                    "measured from Fig. 1.5 of the Clean Hydrogen Monitor 2026 "
+                    "(Hydrogen Europe; 677 MWel in July 2026). Its 'other' countries "
+                    "are split by their capacities in the Clean Hydrogen Monitor "
+                    f"2024 ({', '.join(other.index)}). The capacity under "
+                    "construction of the top 10 countries is measured from Fig. 1.7 "
+                    f"and comes online in {UNDER_CONSTRUCTION_ONLINE_YEAR}: Hydrogen "
+                    "Europe expects 1.6 GWel in 2026, but only 46 MWel came online in "
+                    "the first half of 2026. The data is reported in electricity "
                     "units, so we convert it to H2 quantities."
                 ),
-                metadata=hydrogen_europe_dataset.metadata,
+                metadata=he_2026.metadata,
             )
             attr.set_data(df=capacity_existing, source=source, unit="MW")
             return attr
