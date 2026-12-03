@@ -31,6 +31,7 @@ class CacheSettings(SettingsCategory):
     overwrite_powerplantmatching: bool = False
     overwrite_dac_costs_sievert: bool = False
     overwrite_enspreso2: bool = False
+    overwrite_world_bank_pink_sheet: bool = False
 
 
 class CacheArtifactKind(str, Enum):
@@ -85,6 +86,11 @@ CACHE_PROVIDERS = (
         "ecb",
         CacheArtifactKind.DOWNLOADED_SOURCE,
         ("04-monetary/ecb/ecb_inflation.csv", "04-monetary/ecb/ecb_dollar_to_euro.csv"),
+    ),
+    CacheProvider(
+        "world_bank_pink_sheet",
+        CacheArtifactKind.DOWNLOADED_SOURCE,
+        ("02-carrier/fuel_prices/world_bank_pink_sheet_monthly.csv",),
     ),
     CacheProvider(
         "greenhouse_gas_and_worldbank",

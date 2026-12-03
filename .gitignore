@@ -18,6 +18,7 @@ test.py
 /data/raw_data/02-carrier/entsoe/*.json
 /data/raw_data/02-carrier/eurostat/*.feather
 /data/raw_data/02-carrier/eurostat/*.json
+/data/raw_data/02-carrier/fuel_prices/world_bank_pink_sheet_monthly.csv
 /data/raw_data/02-carrier/heat/jrc_idees/useful_thermal_energy_service.feather
 /data/raw_data/02-carrier/industry/jrc_idees/industry_*.feather
 /data/raw_data/02-carrier/transport/jrc_idees/passenger_car_vehicle_km.feather

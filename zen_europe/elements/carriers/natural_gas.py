@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 from zen_creator.elements import Carrier
 from zen_creator.utils.attribute import Attribute
 
-from zen_europe.datasets.datasets.carrier.bnef_fuelprices import BNEFFuelPrices
+from zen_europe.datasets.dataset_collections.fuel_prices import FuelPrices
 
 
 class NaturalGas(Carrier):
@@ -54,8 +54,8 @@ class NaturalGas(Carrier):
         Return the import price of natural gas.
 
         """
-        bnef_fuel_prices = BNEFFuelPrices(source_path=self.model.source_path)
-        return bnef_fuel_prices.get_price_import(element=self)
+        fuel_prices = FuelPrices(source_path=self.model.source_path)
+        return fuel_prices.get_price_import(element=self, fuel="natural_gas")
 
     def _set_carbon_intensity_carrier_import(self) -> Attribute:
         """

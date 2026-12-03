@@ -19,7 +19,9 @@ import numpy as np
 from zen_creator.elements import Carrier
 from zen_creator.utils.attribute import Attribute
 
-from zen_europe.datasets.datasets.carrier.tyndp_fuel_prices import TYNDPFuelPrices
+from zen_europe.datasets.datasets.carrier.tyndp_2026_fuel_prices import (
+    TYNDP2026FuelPrices,
+)
 
 
 class Lignite(Carrier):
@@ -68,8 +70,8 @@ class Lignite(Carrier):
         Return the import price of lignite.
 
         """
-        tyndp_fuel_prices = TYNDPFuelPrices(source_path=self.model.source_path)
-        return tyndp_fuel_prices.get_price_import(element=self)
+        tyndp_2026 = TYNDP2026FuelPrices(source_path=self.model.source_path)
+        return tyndp_2026.get_lignite_price_import(element=self)
 
     def _set_carbon_intensity_carrier_import(self) -> Attribute:
         """

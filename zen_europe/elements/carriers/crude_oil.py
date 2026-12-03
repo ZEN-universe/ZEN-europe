@@ -16,7 +16,7 @@ import numpy as np
 from zen_creator.elements import Carrier
 from zen_creator.utils.attribute import Attribute
 
-from zen_europe.datasets.datasets.carrier.bnef_fuelprices import BNEFFuelPrices
+from zen_europe.datasets.dataset_collections.fuel_prices import FuelPrices
 from zen_europe.datasets.datasets.carrier.ipcc_emission_factors import (
     IPCCEmissionFactors,
 )
@@ -68,12 +68,9 @@ class CrudeOil(Carrier):
         """
         Return the import price of crude oil.
 
-        Assumes that the price of crude oil is the price of oil.
         """
-        bnef_fuel_prices = BNEFFuelPrices(source_path=self.model.source_path)
-        return bnef_fuel_prices.get_price_import(
-            element=self, manual_carrier_name="oil"
-        )
+        fuel_prices = FuelPrices(source_path=self.model.source_path)
+        return fuel_prices.get_price_import(element=self, fuel="crude_oil")
 
     def _set_carbon_intensity_carrier_import(self) -> Attribute:
         """

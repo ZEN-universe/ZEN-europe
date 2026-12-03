@@ -5,16 +5,16 @@ from typing import TYPE_CHECKING, Any, Dict, cast
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from zen_creator import Carrier, Dataset
+    from zen_creator import Carrier, Dataset, Element
 
-
+import pandas as pd
 from zen_creator import Attribute, DatasetCollection
 from zen_creator.elements.conversion_technologies.conversion_technology import (
     ConversionTechnology,
 )
 from zen_creator.utils.attribute import SourceInformation
 
-from zen_europe.datasets.datasets.carrier.bnef_fuelprices import BNEFFuelPrices
+from zen_europe.datasets.dataset_collections.fuel_prices import FuelPrices
 from zen_europe.datasets.datasets.carrier.gasoline_diesel_spread import (
     GasolineDieselSpread,
 )
@@ -28,16 +28,21 @@ class GasolineDieselPrice(DatasetCollection):
     def __init__(self, source_path: Path | str):
         super().__init__(source_path=source_path)
 
-    def _get_data(self) -> Dict[str, Dataset[Any]]:
+    def _get_data(self) -> Dict[str, Dataset[Any] | DatasetCollection]:
         """Load all available data sources."""
 
         if self.source_path is None:
             raise ValueError("source_path must be set to load the dataset collection.")
 
         return {
-            "bnef": BNEFFuelPrices(self.source_path),
+            "fuel_prices": FuelPrices(self.source_path),
             "gasoline_diesel_spread": GasolineDieselSpread(self.source_path),
         }
+
+    def _get_crude_oil_price(self, element: Element) -> pd.Series:
+        """The crude oil price path in Euro/MWh, by year."""
+        fuel_prices = cast(FuelPrices, self.data["fuel_prices"])
+        return fuel_prices.get_price_path(element, "crude_oil")
 
     def get_price_import(self, element: Carrier) -> Attribute:
         """
@@ -46,8 +51,7 @@ class GasolineDieselPrice(DatasetCollection):
         This function retrieves the gasoline and diesel price data for the specified
         element.
         """
-        bnef_dataset = cast(BNEFFuelPrices, self.data["bnef"])
-        data = bnef_dataset.get_price_import_data(element, manual_carrier_name="oil")
+        data = self._get_crude_oil_price(element)
         gasoline_diesel_spread_dataset = cast(
             GasolineDieselSpread, self.data["gasoline_diesel_spread"]
         )
@@ -61,8 +65,9 @@ class GasolineDieselPrice(DatasetCollection):
 
         source = SourceInformation(
             description=(
-                "The gasoline and diesel price data is assumed to follow the oil price"
-                " from the BNEF dataset, "
+                "The gasoline and diesel price data is assumed to follow the crude "
+                "oil price (Brent, World Bank Pink Sheet in the reference year, "
+                "TYNDP 2026 projections from 2030), "
                 "and the crack spread is assumed to be stationary."
             ),
             metadata=self.metadata,
@@ -81,8 +86,7 @@ class GasolineDieselPrice(DatasetCollection):
 
         Applies to the oil_to_gasoline and oil_to_diesel conversion technologies.
         """
-        bnef_dataset = cast(BNEFFuelPrices, self.data["bnef"])
-        data = bnef_dataset.get_price_import_data(element, manual_carrier_name="oil")
+        data = self._get_crude_oil_price(element)
         default_value = data.loc[element.settings.time.reference_year]
         spread_dataset = cast(GasolineDieselSpread, self.data["gasoline_diesel_spread"])
         spread_rel = spread_dataset.get_crack_spread()
