@@ -114,8 +114,12 @@ class BEV(ConversionTechnology):
                         "fleet of BEV vehicles and the total passenger mileage demand. "
                         "The existing fleet is sourced from the UNECE dataset, and the "
                         "total passenger mileage demand is sourced from the "
-                        "PassengerMileageDemand dataset. The capacity is corrected for "
-                        "the peak demand share."
+                        "PassengerMileageDemand dataset. The years of construction "
+                        "are the UNECE new registrations within the lifetime, matched "
+                        "to the fleet: cars in the fleet but not in these "
+                        "registrations (older cars, used imports) are spread evenly "
+                        "over them. The capacity is corrected for the peak demand "
+                        "share."
                     ),
                     metadata=vehicle_capacity.metadata,
                 ),
