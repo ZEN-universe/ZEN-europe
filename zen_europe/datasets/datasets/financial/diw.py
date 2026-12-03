@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -119,11 +119,13 @@ class DIW(Dataset[pd.DataFrame]):
             "Column2"
         ]
 
-        rows = []
+        rows: list[
+            tuple[str, str, str, str, int, float, str, int | None, float, str]
+        ] = []
         for technology, diw_tech in _COST_TECHS.items():
             if diw_tech not in costs.index:
                 continue
-            for year, value_src in costs.loc[diw_tech].items():
+            for year, value_src in cast(pd.Series, costs.loc[diw_tech]).items():
                 if pd.isna(value_src):
                     continue
                 rows.append(
@@ -132,7 +134,7 @@ class DIW(Dataset[pd.DataFrame]):
                         "M",
                         "ref",
                         "capex",
-                        int(year),
+                        int(cast(int, year)),
                         float(value_src),
                         "Euro/kW",
                         _MONEY_YEAR_SRC,
@@ -143,7 +145,7 @@ class DIW(Dataset[pd.DataFrame]):
         for technology, diw_tech in _EFFICIENCY_TECHS.items():
             if diw_tech not in efficiency.index:
                 continue
-            for year, value_src in efficiency.loc[diw_tech].items():
+            for year, value_src in cast(pd.Series, efficiency.loc[diw_tech]).items():
                 if pd.isna(value_src):
                     continue
                 rows.append(
@@ -152,7 +154,7 @@ class DIW(Dataset[pd.DataFrame]):
                         "M",
                         "ref",
                         "efficiency",
-                        int(year),
+                        int(cast(int, year)),
                         float(value_src),
                         "-",
                         None,
@@ -163,7 +165,7 @@ class DIW(Dataset[pd.DataFrame]):
         for technology, diw_tech in _LIFETIME_TECHS.items():
             if diw_tech not in lifetime.index:
                 continue
-            value_src = lifetime.loc[diw_tech]
+            value_src = cast(float, lifetime.loc[diw_tech])
             if pd.isna(value_src):
                 continue
             # DIW gives one lifetime figure per technology, applied to the whole year
