@@ -202,7 +202,7 @@ _SOURCES: dict[str, tuple[str, str]] = {
     ),
     "ph": (
         "technology_data_for_industrial_process_heat.xlsx",
-        "https://ens.dk/en/analyses-and-statistics/technology-data-industrial-process-heat",
+        "https://ens.dk/media/7758/download",
     ),
 }
 

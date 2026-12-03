@@ -5,11 +5,11 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from zen_europe.datasets.dataset_collections.fuel_prices import FuelPrices
 from zen_europe.datasets.datasets.carrier.tyndp_2026_fuel_prices import (
     TYNDP2026FuelPrices,
 )
 from zen_europe.datasets.datasets.financial.ECB import ECBInflation
+from zen_europe.utils.utils import average_over_model_years
 
 
 @pytest.fixture(autouse=True)
@@ -21,16 +21,25 @@ def no_inflation(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_interpolation_is_linear_between_and_flat_beyond_the_points() -> None:
     path = pd.Series({2026: 60.0, 2030: 30.0, 2050: 40.0})
     years = [2026, 2028, 2030, 2040, 2050]
-    result = FuelPrices._interpolate(path, years)
+    result = average_over_model_years(path, years)
     assert result.tolist() == pytest.approx([60.0, 45.0, 30.0, 35.0, 40.0])
-    assert FuelPrices._interpolate(pd.Series({2030: 30.0}), [2026]).tolist() == [30.0]
+    single = average_over_model_years(pd.Series({2030: 30.0}), [2026])
+    assert single.tolist() == [30.0]
 
 
 def test_model_year_is_the_mean_over_its_interval() -> None:
     path = pd.Series({2026: 60.0, 2030: 30.0, 2050: 40.0})
-    result = FuelPrices._interpolate(path, [2026, 2028, 2030, 2050], interval=2)
+    result = average_over_model_years(path, [2026, 2028, 2030, 2050], interval=2)
     # 2026-27: (60 + 52.5) / 2; 2028-29: (45 + 37.5) / 2; 2030-31: (30 + 30.5) / 2
     assert result.tolist() == pytest.approx([56.25, 41.25, 30.25, 40.0])
+
+
+def test_dataframe_rows_are_averaged_like_series() -> None:
+    paths = pd.DataFrame({2026: [60.0, 1.0], 2030: [30.0, 5.0]}, index=["a", "b"])
+    result = average_over_model_years(paths, [2026, 2028, 2030], interval=2)
+    for row in paths.index:
+        expected = average_over_model_years(paths.loc[row], [2026, 2028, 2030], 2)
+        assert result.loc[row].tolist() == pytest.approx(expected.tolist())
 
 
 def test_tyndp_prices_are_table_6_in_euro_per_mwh() -> None:

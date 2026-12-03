@@ -1,31 +1,38 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pandas as pd
+from zen_creator import Attribute
 from zen_creator.datasets.datasets.dataset import Dataset
-from zen_creator.datasets.datasets.metadata import MetaData
+from zen_creator.datasets.datasets.metadata import MetaData, SourceInformation
 
 from zen_europe.datasets.datasets.financial.ECB import ECBInflation
 from zen_europe.utils.constants import Constants
+from zen_europe.utils.utils import average_over_model_years
+
+if TYPE_CHECKING:
+    from zen_creator import Carrier
 
 # Table 6 of the report, in Euro/GJ (2024 Euro) on lower heating value, for 2030,
 # 2035, 2040 and 2050. Hard coal, natural gas and crude oil are the European
 # Commission's recommended parameters for reporting on GHG projections in 2025;
-# lignite is given by country group, with the source "Booze & Co same as 2022".
+# lignite is given by country group, with the source "Booze & Co same as 2022";
+# uranium is the row "Nuclear", with the source EIA (2023).
 _TABLE_6 = pd.DataFrame(
     {
-        2030: [4.1, 9.2, 14.3, 1.9, 2.4, 3.1, 4.1],
-        2035: [4.0, 9.8, 15.2, 1.9, 2.4, 3.2, 4.1],
-        2040: [3.9, 10.4, 16.2, 1.9, 2.4, 3.1, 4.1],
-        2050: [4.1, 9.8, 20.2, 1.9, 2.4, 3.1, 4.1],
+        2030: [4.1, 9.2, 14.3, 0.6, 1.9, 2.4, 3.1, 4.1],
+        2035: [4.0, 9.8, 15.2, 0.6, 1.9, 2.4, 3.2, 4.1],
+        2040: [3.9, 10.4, 16.2, 0.6, 1.9, 2.4, 3.1, 4.1],
+        2050: [4.1, 9.8, 20.2, 0.6, 1.9, 2.4, 3.1, 4.1],
     },
     index=pd.Index(
         [
             "hard_coal",
             "natural_gas",
             "crude_oil",
+            "uranium",
             "lignite_G1",
             "lignite_G2",
             "lignite_G3",
@@ -112,3 +119,66 @@ class TYNDP2026FuelPrices(Dataset[pd.DataFrame]):
         prices = prices.reindex(nodes).fillna(prices.mean())
         prices.index.name = "node"
         return self._to_euro_per_mwh(prices, price_year)
+
+    def get_uranium_price_import(self, element: Carrier) -> Attribute:
+        """Uranium import price; the value of 2030 is used for the years before."""
+        time = element.settings.time
+        prices = self.get_prices("uranium", time.price_year)
+        path = average_over_model_years(prices, time.years, time.interval_between_years)
+        default_value = float(path[time.reference_year])
+        yearly_variations_df = (path / default_value).rename("price_import")
+        source = SourceInformation(
+            description=(
+                "The import price of uranium is the nuclear fuel price of Table 6 "
+                "of the TYNDP 2026 scenarios (source given there: EIA 2023), "
+                "0.6 Euro/GJ in 2030, 2035, 2040 and 2050; the years before 2030 "
+                "take the 2030 value. Prices are inflated from "
+                f"{_PRICE_BASE_YEAR} to {time.price_year} Euro with the ECB HICP."
+            ),
+            metadata=self.metadata,
+        )
+        return element.price_import.set_data(
+            default_value=default_value,
+            yearly_variations_df=yearly_variations_df,
+            unit="Euro/MWh",
+            source=source,
+        )
+
+    def get_lignite_price_import(self, element: Carrier) -> Attribute:
+        """Node-specific lignite import price.
+
+        Lignite has no traded market price, so there is no observation for the
+        reference year; the value of 2030 is used for the years before.
+        """
+        time = element.settings.time
+        nodes = list(element.model.config.system.set_nodes)
+        prices = self.get_lignite_prices(nodes, time.price_year)
+        paths = average_over_model_years(
+            prices, time.years, time.interval_between_years
+        )
+        default = cast(pd.Series, paths[time.reference_year]).rename("price_import")
+        yearly_variations_df = cast(
+            pd.Series, paths.div(default, axis=0).stack()
+        ).rename("price_import")
+        yearly_variations_df.index.names = ["node", "year"]
+        source = SourceInformation(
+            description=(
+                "Lignite has no traded market price. The import price is the lignite "
+                "price of Table 6 of the TYNDP 2026 scenarios by country group "
+                "(source given there: Booz & Co, same as 2022): BG, CZ in G1; DE, "
+                "IE, PL, SK, UK in G2; HU, RO, SI in G3; EL in G4. Nodes in no group "
+                "get the mean over the 16 countries of the table. Table 6 starts in "
+                "2030, so the years before take the 2030 value; the years in "
+                "between are interpolated linearly. The price of a model year is the "
+                f"mean over the {time.interval_between_years} calendar years it "
+                f"represents. Prices are inflated from {_PRICE_BASE_YEAR} to "
+                f"{time.price_year} Euro with the ECB HICP."
+            ),
+            metadata=self.metadata,
+        )
+        return element.price_import.set_data(
+            df=default,
+            yearly_variations_df=yearly_variations_df,
+            unit="Euro/MWh",
+            source=source,
+        )

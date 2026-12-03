@@ -1,5 +1,5 @@
 import logging
-from typing import Any, Union, cast, overload
+from typing import Any, Sequence, Union, cast, overload
 
 import numpy as np
 import pandas as pd
@@ -170,10 +170,48 @@ def interpolate_missing_years(
         df = df.reindex(range(first_index, last_index + 1)).interpolate()
     else:
         raise TypeError(
-            "Input must be a pandas DataFrame or Series,"
-            f" but got {type(df).__name__}."
+            f"Input must be a pandas DataFrame or Series, but got {type(df).__name__}."
         )
     return df
+
+
+@overload
+def average_over_model_years(
+    df: pd.DataFrame, years: Sequence[int], interval: int = 1
+) -> pd.DataFrame: ...
+@overload
+def average_over_model_years(
+    df: pd.Series, years: Sequence[int], interval: int = 1
+) -> pd.Series: ...
+def average_over_model_years(
+    df: pd.DataFrame | pd.Series, years: Sequence[int], interval: int = 1
+) -> pd.DataFrame | pd.Series:
+    """Mean over the `interval` calendar years that start at each of `years`, e.g.
+    2026-2027 for 2026 with an interval of 2.
+
+    The calendar years are interpolated linearly between the years of `df`
+    (:func:`interpolate_missing_years`) and kept constant beyond its first and last
+    year.
+
+    Args:
+        df: DataFrame with years as columns, or Series with years as index.
+        years: First calendar year of each model year.
+        interval: Number of calendar years a model year represents.
+
+    Returns:
+        The input with the model years as columns (DataFrame) or index (Series).
+    """
+    # a Series is handled as a DataFrame with a single row
+    frame = df.to_frame().T if isinstance(df, pd.Series) else df
+    yearly = interpolate_missing_years(frame)
+    calendar = pd.Index(range(min(years), max(years) + interval))
+    yearly = yearly.reindex(columns=cast(pd.Index, yearly.columns).union(calendar))
+    yearly = yearly.ffill(axis=1).bfill(axis=1)
+    means = pd.concat(
+        {y: yearly.loc[:, y : y + interval - 1].mean(axis=1) for y in years}, axis=1
+    )
+    means.columns.name = "year"
+    return means.iloc[0] if isinstance(df, pd.Series) else means
 
 
 def linearly_fill_missing_years(
