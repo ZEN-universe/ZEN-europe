@@ -14,7 +14,12 @@ from zen_europe.utils.utils import average_over_model_years
 
 @pytest.fixture(autouse=True)
 def no_inflation(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Keep the tests offline: prices stay in 2024 Euro."""
+    """Keep the tests offline: prices stay in 2024 Euro.
+
+    Without a source path, ECBInflation downloads the HICP series when it is
+    constructed, so its data loading is replaced as well.
+    """
+    monkeypatch.setattr(ECBInflation, "_set_data", lambda self: pd.DataFrame())
     monkeypatch.setattr(ECBInflation, "get_inflation_rate", lambda *_, **__: 1.0)
 
 
