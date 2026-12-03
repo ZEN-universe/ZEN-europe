@@ -31,6 +31,7 @@ class CacheSettings(SettingsCategory):
     overwrite_powerplantmatching: bool = False
     overwrite_dac_costs_sievert: bool = False
     overwrite_enspreso2: bool = False
+    overwrite_windeurope: bool = False
     overwrite_world_bank_pink_sheet: bool = False
 
 
@@ -156,6 +157,16 @@ CACHE_PROVIDERS = (
             "03-technology/potential_capacity_renewables/"
             "enspreso2_onshore_wind_nuts.gpkg",
         ),
+    ),
+    CacheProvider(
+        "windeurope",
+        CacheArtifactKind.DOWNLOADED_SOURCE,
+        ("03-technology/capacity_existing/windeurope/windeurope_*.pdf",),
+    ),
+    CacheProvider(
+        "windeurope",
+        CacheArtifactKind.DERIVED_CACHE,
+        ("03-technology/capacity_existing/windeurope/windeurope_installations.csv",),
     ),
     CacheProvider(
         "powerplantmatching",

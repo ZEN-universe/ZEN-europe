@@ -21,6 +21,7 @@ dependencies = [
     "powerplantmatching",
     "cdsapi",
     "python-calamine",
+    "pdfplumber",
 ]
 
 [project.scripts]
