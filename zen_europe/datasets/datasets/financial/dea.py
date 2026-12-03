@@ -56,6 +56,21 @@ _MAIN_TECHS: dict[str, tuple[str, str, str, str | None]] = {
     "biomass_boiler_DH": ("Biomass boiler", "boiler", "wood chips", "medium"),
     "electrode_boiler_DH": ("Electric boiler", "boiler", "electricity", None),
     "fuel_cell": ("Low temp PEM fuel cell", "back pressure", "hydrogen", "small"),
+    # combined heat and power; DEA's coal plant is an extraction CHP plant already
+    "hard_coal_CHP": (
+        "Coal power plant, supercritical",
+        "extraction",
+        "coal",
+        "medium",
+    ),
+    "natural_gas_CHP": (
+        "Gas turbine, combined cycle",
+        "back pressure",
+        "natural gas",
+        "medium",
+    ),
+    "biomass_CHP": ("Biomass CHP", "back pressure", "wood chips", "medium"),
+    "waste_CHP": ("Waste CHP", "back pressure", "waste", "medium"),
 }
 
 _SIZE_MAP = {"S": "small", "M": "medium", "L": "large"}

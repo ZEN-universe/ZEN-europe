@@ -37,6 +37,10 @@ _TECHS: dict[str, str] = {
     "nuclear": "Nuclear PP",
     "biomass_plant": "Biomass PP",
     "waste_plant": "MSW incinerator",
+    "hard_coal_CHP": "CHP Coal Heating",
+    "natural_gas_CHP": "CHP NG Heating",
+    "oil_CHP": "CHP Oil Heating",
+    "biomass_CHP": "CHP Biomass Heating",
     "heat_pump": "Local Heat Pump",
     # electrode_boiler is not mapped: LUW only reports local resistance heating,
     # which is far cheaper than an electric boiler

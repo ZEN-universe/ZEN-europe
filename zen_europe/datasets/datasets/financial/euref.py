@@ -78,6 +78,8 @@ _TECHS: dict[tuple[str, str | None], str] = {
     ("biomass_plant", None): "Steam turbine biomass solid conventional",
     ("biomass_plant_CCS", None): "Steam turbine biomass solid conventional w. CCS",
     ("waste_plant", None): "Small waste burning plant",
+    ("natural_gas_CHP", None): "Gas turbine with heat recovery",
+    ("waste_CHP", None): "MBW incinerator CHP",
     ("nuclear", "ref"): "Nuclear III gen. (incl. economies of scale)",
     ("nuclear", "max"): "Nuclear III gen. (no economies of scale)",
     ("natural_gas_boiler_DH", None): "District heating boilers gas",
