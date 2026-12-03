@@ -39,6 +39,12 @@ class Constants:
     GWH_PER_KTOE: float = 1 / TOE_PER_MWH
     """1 ktoe = 11.63 GWh."""
 
+    GJ_PER_MMBTU: float = 1.055056
+    """1 MMBtu = 10^6 international-table Btu of 1055.056 J each."""
+
+    KJ_PER_KCAL: float = 4.1868
+    """International-table calorie, 1 kcal = 4.1868 kJ."""
+
     KM_PER_MILE: float = 1.609344
     """International mile, 1 mile = 1609.344 m."""
 

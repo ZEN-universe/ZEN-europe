@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from zen_europe.datasets.dataset_collections.fuel_prices import FuelPrices
 from zen_europe.datasets.dataset_collections.lng_availability import LNGAvailability
-from zen_europe.datasets.datasets.carrier.bnef_fuelprices import BNEFFuelPrices
 from zen_europe.datasets.datasets.carrier.ipcc_emission_factors import (
     IPCCEmissionFactors,
 )
@@ -46,13 +46,11 @@ class LNG(Carrier):
 
     def _set_price_import(self) -> Attribute:
         """
-        Return the import price of LNG.
+        Return the import price of LNG, the European gas hub (TTF) price.
 
         """
-        bnef_fuel_prices = BNEFFuelPrices(source_path=self.model.source_path)
-        return bnef_fuel_prices.get_price_import(
-            element=self, manual_carrier_name="natural_gas"
-        )
+        fuel_prices = FuelPrices(source_path=self.model.source_path)
+        return fuel_prices.get_price_import(element=self, fuel="natural_gas")
 
     def _set_carbon_intensity_carrier_import(self) -> Attribute:
         """
