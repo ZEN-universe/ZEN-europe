@@ -3,6 +3,12 @@
 This file gets automatically updated in ZEN-europe's continuous integration 
 procedures. Do not edit the file manually.
 
+## [v2.6.0] - 2026-12-03 
+
+### Data Changes 📊
+- Allow all demand to be shed by default (`availability.allow_all_demand_shedding = True` instead of `False`). The carriers heat, kerosene, methanol, olefin, passenger_mileage, primary_steel, secondary_steel, shipping and truck_mileage get a finite `price_shed_demand` instead of none, so a demand that cannot be met, for example where existing capacities and diffusion limits bind in the first years, is shed at a high cost instead of making the optimization infeasible; setting the option to `False` reproduces the previous dataset. [[🔀 PR #93](https://github.com/ZEN-universe/ZEN-europe/pull/93) @jacob-mannhardt]
+- Raise the shed-demand price of olefin from 1e4 to 1e5 Euro per ton. Olefin from naphtha counts its feedstock carbon as emitted (about 4.4 tCO2 per ton of olefin), so at the carbon prices of around 2000 Euro/tCO2 that a run with shedding reached in 2038–2042 and 2048–2050, producing olefin cost more than shedding it at 1e4 Euro per ton, and the shedding capped the carbon price (19%, 41% and 15% of the olefin demand were shed in 2038, 2040 and 2042). [[🔀 PR #93](https://github.com/ZEN-universe/ZEN-europe/pull/93) @jacob-mannhardt]
+
 ## [v2.5.0] - 2026-12-03 
 
 ### Bug Fixes 🐛
