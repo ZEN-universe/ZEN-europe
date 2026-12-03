@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from zen_europe.datasets.dataset_collections.alternative_fuel_ships import (
+    AlternativeFuelShips,
+)
 from zen_europe.datasets.datasets.technology.shipping_technologies_korberg import (
     ShippingTechnologiesKorberg,
 )
@@ -192,6 +195,15 @@ class HydrogenFCShip(ConversionTechnology):
             ),
         )
         return attr
+
+    def _set_capacity_existing(self) -> Attribute:
+        """
+        Sets the existing capacity of hydrogen fuel cell ships: the ships in operation
+        or under construction.
+        """
+        if not self.settings.investment.use_existing_capacities:
+            return self.capacity_existing
+        return AlternativeFuelShips(self.source_path).get_capacity_existing(self)
 
     def _set_max_diffusion_rate(self) -> Attribute:
         """
