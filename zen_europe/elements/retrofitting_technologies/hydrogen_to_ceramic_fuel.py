@@ -13,8 +13,8 @@ from zen_europe.datasets.dataset_collections.industrial_waste_heat import (
 from zen_europe.datasets.dataset_collections.industry_production_data import (
     IndustryProductionData,
 )
-from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
-    TechnologyDiffusionMannhardt,
+from zen_europe.datasets.dataset_collections.technology_diffusion import (
+    TechnologyDiffusion,
 )
 
 if TYPE_CHECKING:
@@ -29,7 +29,6 @@ class HydrogenToCeramicFuel(RetrofittingTechnology):
     sector: ClassVar[str] = "ceramic"
     fuel: ClassVar[str] = "hydrogen"
     # technology the diffusion rate is taken from
-    diffusion_proxy: ClassVar[str] = "hydrogen_to_cement_fuel"
 
     def __init__(self, model: Model, power_unit: str = "MW"):
         super().__init__(model=model, power_unit=power_unit)
@@ -88,6 +87,6 @@ class HydrogenToCeramicFuel(RetrofittingTechnology):
         """Max diffusion rate of hydrogen_to_cement_fuel."""
         if not self.settings.investment.use_diffusion_rates:
             return self.max_diffusion_rate
-        return TechnologyDiffusionMannhardt(
-            source_path=self.source_path
-        ).get_max_diffusion_rate(self, proxy_element_name=self.diffusion_proxy)
+        return TechnologyDiffusion(
+            settings=self.settings, source_path=self.source_path
+        ).get_max_diffusion_rate(self, proxy_technology="thermal")

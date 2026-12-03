@@ -6,11 +6,11 @@ from zen_europe.datasets.dataset_collections.SMR_capacity import SMRCapacity
 from zen_europe.datasets.dataset_collections.technology_cost_database import (
     TechnologyCostDatabase,
 )
+from zen_europe.datasets.dataset_collections.technology_diffusion import (
+    TechnologyDiffusion,
+)
 from zen_europe.datasets.datasets.technology.rollout_hydrogen_ganter import (
     HydrogenRolloutGanter,
-)
-from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
-    TechnologyDiffusionMannhardt,
 )
 
 if TYPE_CHECKING:
@@ -179,5 +179,7 @@ class SMR(ConversionTechnology):
         """
         if not self.settings.investment.use_diffusion_rates:
             return self.max_diffusion_rate
-        diffusion_rates = TechnologyDiffusionMannhardt(source_path=self.source_path)
-        return diffusion_rates.get_max_diffusion_rate(self)
+        diffusion_rates = TechnologyDiffusion(
+            settings=self.settings, source_path=self.source_path
+        )
+        return diffusion_rates.get_max_diffusion_rate(self, proxy_technology="thermal")

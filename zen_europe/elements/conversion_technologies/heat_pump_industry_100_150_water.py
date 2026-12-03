@@ -12,10 +12,10 @@ from zen_europe.datasets.dataset_collections.industry_heat_supply import (
 from zen_europe.datasets.dataset_collections.technology_cost_database import (
     TechnologyCostDatabase,
 )
-from zen_europe.datasets.datasets.technology.bever2024 import Bever2024
-from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
-    TechnologyDiffusionMannhardt,
+from zen_europe.datasets.dataset_collections.technology_diffusion import (
+    TechnologyDiffusion,
 )
+from zen_europe.datasets.datasets.technology.bever2024 import Bever2024
 
 if TYPE_CHECKING:
     from zen_creator.model import Model
@@ -30,7 +30,6 @@ class HeatPumpIndustry100150Water(ConversionTechnology):
     # DEA technology the costs, lifetime and construction time are taken from
     cost_proxy: ClassVar[str] = "heat_pump_industry_150"
     # technology the diffusion rate is taken from
-    diffusion_proxy: ClassVar[str] = "heat_pump_DH"
 
     def __init__(self, model: Model, power_unit: str = "MW"):
         super().__init__(model=model, power_unit=power_unit)
@@ -115,6 +114,6 @@ class HeatPumpIndustry100150Water(ConversionTechnology):
         """Max diffusion rate of the district heating heat pump."""
         if not self.settings.investment.use_diffusion_rates:
             return self.max_diffusion_rate
-        return TechnologyDiffusionMannhardt(
-            source_path=self.source_path
-        ).get_max_diffusion_rate(self, proxy_element_name=self.diffusion_proxy)
+        return TechnologyDiffusion(
+            settings=self.settings, source_path=self.source_path
+        ).get_max_diffusion_rate(self, proxy_technology="thermal")

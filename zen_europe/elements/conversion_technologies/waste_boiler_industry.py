@@ -9,8 +9,8 @@ from zen_creator.utils.attribute import Attribute
 from zen_europe.datasets.dataset_collections.industry_heat_supply import (
     IndustryHeatSupply,
 )
-from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
-    TechnologyDiffusionMannhardt,
+from zen_europe.datasets.dataset_collections.technology_diffusion import (
+    TechnologyDiffusion,
 )
 
 if TYPE_CHECKING:
@@ -24,7 +24,6 @@ class WasteBoilerIndustry(ConversionTechnology):
     name: str = "waste_boiler_industry"
     fuel: ClassVar[str] = "waste"
     # technology the diffusion rate is taken from
-    diffusion_proxy: ClassVar[str] = "waste_boiler_DH"
 
     def __init__(self, model: Model, power_unit: str = "MW"):
         super().__init__(model=model, power_unit=power_unit)
@@ -91,9 +90,9 @@ class WasteBoilerIndustry(ConversionTechnology):
         """Max diffusion rate of the district heating boiler."""
         if not self.settings.investment.use_diffusion_rates:
             return self.max_diffusion_rate
-        return TechnologyDiffusionMannhardt(
-            source_path=self.source_path
-        ).get_max_diffusion_rate(self, proxy_element_name=self.diffusion_proxy)
+        return TechnologyDiffusion(
+            settings=self.settings, source_path=self.source_path
+        ).get_max_diffusion_rate(self, proxy_technology="thermal")
 
     def _as_dh_boiler(self, name: str) -> Attribute:
         return IndustryHeatSupply(

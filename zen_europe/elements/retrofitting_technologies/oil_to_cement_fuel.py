@@ -5,10 +5,10 @@ from typing import TYPE_CHECKING
 from zen_creator import AssumptionInformation, Attribute, RetrofittingTechnology
 
 from zen_europe.datasets.dataset_collections.clinker_data import ClinkerData
-from zen_europe.datasets.datasets.carrier.aidres import Aidres
-from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
-    TechnologyDiffusionMannhardt,
+from zen_europe.datasets.dataset_collections.technology_diffusion import (
+    TechnologyDiffusion,
 )
+from zen_europe.datasets.datasets.carrier.aidres import Aidres
 
 if TYPE_CHECKING:
     from zen_creator.model import Model
@@ -129,6 +129,6 @@ class OilToCementFuel(RetrofittingTechnology):
         """
         if not self.settings.investment.use_diffusion_rates:
             return self.max_diffusion_rate
-        return TechnologyDiffusionMannhardt(self.source_path).get_max_diffusion_rate(
-            self
-        )
+        return TechnologyDiffusion(
+            settings=self.settings, source_path=self.source_path
+        ).get_max_diffusion_rate(self, proxy_technology="thermal")

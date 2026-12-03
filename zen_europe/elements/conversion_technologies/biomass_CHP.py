@@ -13,10 +13,10 @@ from zen_europe.datasets.dataset_collections.lifetime_expectation import (
 from zen_europe.datasets.dataset_collections.technology_cost_database import (
     TechnologyCostDatabase,
 )
-from zen_europe.datasets.datasets.financial.potencia import Potencia
-from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
-    TechnologyDiffusionMannhardt,
+from zen_europe.datasets.dataset_collections.technology_diffusion import (
+    TechnologyDiffusion,
 )
+from zen_europe.datasets.datasets.financial.potencia import Potencia
 
 if TYPE_CHECKING:
     from zen_creator.model import Model
@@ -109,10 +109,8 @@ class BiomassCHP(ConversionTechnology):
         return Potencia(source_path=self.source_path).get_max_load(self)
 
     def _set_max_diffusion_rate(self) -> Attribute:
-        """As the biomass plant."""
+        """The regressed rate of the thermal plants."""
         if not self.settings.investment.use_diffusion_rates:
             return self.max_diffusion_rate
-        diffusion_rates = TechnologyDiffusionMannhardt(source_path=self.source_path)
-        return diffusion_rates.get_max_diffusion_rate(
-            self, proxy_element_name="biomass_plant"
-        )
+        diffusion_rates = TechnologyDiffusion(self.settings, self.source_path)
+        return diffusion_rates.get_max_diffusion_rate(self, proxy_technology="thermal")
