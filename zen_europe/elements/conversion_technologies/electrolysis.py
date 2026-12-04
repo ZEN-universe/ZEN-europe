@@ -4,11 +4,11 @@ from typing import TYPE_CHECKING, cast
 
 import pandas as pd
 
-from zen_europe.datasets.dataset_collections.technology_cost_database import (
-    TechnologyCostDatabase,
-)
 from zen_europe.datasets.dataset_collections.electrolysis_capacity import (
     ElectrolysisCapacity,
+)
+from zen_europe.datasets.dataset_collections.technology_cost_database import (
+    TechnologyCostDatabase,
 )
 from zen_europe.datasets.datasets.financial.dea import DEA
 from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (

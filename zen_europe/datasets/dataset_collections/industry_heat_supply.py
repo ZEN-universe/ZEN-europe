@@ -357,7 +357,9 @@ class IndustryHeatSupply(DatasetCollection):
             class_attribute(element, "sector")
         ).calculate_production(
             tuple(element.model.config.system.set_nodes)
-        ) * self._kiln_fuel_intensity(element)
+        ) * self._kiln_fuel_intensity(
+            element
+        )
         for fuel in ("electricity", "hydrogen"):
             other = self._furnace_fuel(element, fuel).groupby(level="node").sum()
             capacity = capacity.sub(other, fill_value=0.0)
@@ -402,7 +404,9 @@ class IndustryHeatSupply(DatasetCollection):
             class_attribute(element, "sector")
         ).calculate_demand(
             tuple(element.model.config.system.set_nodes)
-        ) * self._kiln_fuel_intensity(element)
+        ) * self._kiln_fuel_intensity(
+            element
+        )
         return self._set_capacity_limit(element, demand)
 
     # ---------- helpers ----------
