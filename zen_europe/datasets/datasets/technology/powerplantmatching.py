@@ -218,7 +218,12 @@ class PowerPlantMatching(Dataset[pd.DataFrame]):
         attr = element.capacity_existing.set_data(df=data, source=source, unit="GW")
         return attr
 
-    def estimate_lifetime(self, element, threshold=0.25) -> int | None:
+    def estimate_lifetime(
+        self,
+        element: Technology,
+        threshold: float = 0.25,
+        proxy_element_name: str | None = None,
+    ) -> int | None:
         """
         estimate the lifetime of a technology based on the existing capacity data.
 
@@ -228,16 +233,18 @@ class PowerPlantMatching(Dataset[pd.DataFrame]):
             element: The element for which to estimate the lifetime.
             threshold: The minimum proportion of decommissioned plants required to
                 estimate the lifetime.
+            proxy_element_name: Take the plants of this technology instead.
 
         Returns:
             int: The estimated lifetime of the technology in years.
         """
+        technology = proxy_element_name or element.name
         data = self.data.copy()
-        assert element.name in data["technology"].unique(), (
-            f"Existing capacity data for {element.name} is "
+        assert technology in data["technology"].unique(), (
+            f"Existing capacity data for {technology} is "
             "not available in the PowerPlantMatching dataset."
         )
-        data = data[data["technology"] == element.name]
+        data = data[data["technology"] == technology]
         decommissioned = data[data["DateOut"].notna()]
         if len(decommissioned) < threshold * len(data):
             return None
