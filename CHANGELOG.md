@@ -3,6 +3,15 @@
 This file gets automatically updated in ZEN-europe's continuous integration 
 procedures. Do not edit the file manually.
 
+## [v2.10.0] - 2026-12-04 
+
+### Bug Fixes 🐛
+- Rebuild stale processed caches. The DEA processed cache is keyed by the parser source so that it is rebuilt when the mappings change, and the PowerPlantMatching cache is rebuilt when it holds technologies the mapping no longer has, such as `photovoltaics` after the rename. [[🔀 PR #104](https://github.com/ZEN-universe/ZEN-europe/pull/104) @jacob-mannhardt]
+
+### Data Changes 📊
+- Add rooftop photovoltaics and split the existing PV capacity. IRENA reports the total PV capacity per country; PowerPlantMatching plants of at least 1 MW are utility-scale and the remainder is rooftop. Potentials use the ENSPRESO 1 medium scenario for ground and roof PV, and EuroCalliope for CH and NO, where the same values are currently assigned to utility and rooftop PV. [[🔀 PR #104](https://github.com/ZEN-universe/ZEN-europe/pull/104) @jacob-mannhardt]
+- Rename `photovoltaics` to `photovoltaics_utility`. The DEA cost labels are mapped to the new names, and fixed and variable O&M (labelled EUR rather than Euro) are now kept. [[🔀 PR #104](https://github.com/ZEN-universe/ZEN-europe/pull/104) @jacob-mannhardt]
+
 ## [v2.9.0] - 2026-12-04 
 
 ### New Features ✨
