@@ -53,7 +53,7 @@ class PowerPlantMatching(Dataset[pd.DataFrame]):
         "pumped_hydro": {"Fueltype": ["Hydro"], "Technology": ["Pumped Storage"]},
         "wind_onshore": {"Fueltype": ["Wind"], "Technology": ["Onshore", np.nan]},
         "wind_offshore": {"Fueltype": ["Wind"], "Technology": ["Offshore"]},
-        "photovoltaics": {"Fueltype": ["Solar"], "Technology": ["PV", np.nan]},
+        "photovoltaics_utility": {"Fueltype": ["Solar"], "Technology": ["PV", np.nan]},
     }
 
     def __init__(self, source_path: Path | str | None = None):
@@ -107,10 +107,16 @@ class PowerPlantMatching(Dataset[pd.DataFrame]):
             raise ValueError("source_path must be set to load the dataset.")
         return Path(self.source_path) / "03-technology" / "capacity_existing"
 
+    def _is_stale(self, cache_path: Path) -> bool:
+        """Whether the cache holds technologies that the mapping no longer has, e.g.
+        after a technology was renamed, so that it has to be rebuilt."""
+        cached = pd.read_feather(cache_path, columns=["technology"])["technology"]
+        return not set(cached).issubset(self.TECHNOLOGY_MAPPING)
+
     def _set_data(self) -> pd.DataFrame:
         overwrite = get_active_cache_settings().overwrite_powerplantmatching
         cache_path = self.path / "processed_powerplantmatching_data_raw.feather"
-        if overwrite or not os.path.exists(cache_path):
+        if overwrite or not os.path.exists(cache_path) or self._is_stale(cache_path):
             # imported here because powerplantmatching pulls in matplotlib and
             # is only needed when the processed file has not been cached yet
             import powerplantmatching as ppm
@@ -153,7 +159,12 @@ class PowerPlantMatching(Dataset[pd.DataFrame]):
         return data
 
     # -------- methods ------------------------
-    def calculate_capacity_existing(self, element: Technology) -> pd.Series:
+    def calculate_capacity_existing(
+        self,
+        element: Technology,
+        min_capacity: float = 0.0,
+        proxy_element_name: str | None = None,
+    ) -> pd.Series:
         """
         Calculate today's fleet of a technology without writing it to the element,
         so that attributes derived from the fleet are independent of whether
@@ -161,22 +172,28 @@ class PowerPlantMatching(Dataset[pd.DataFrame]):
 
         Args:
             element: The element for which to calculate the existing capacity.
+            min_capacity: Plants below this capacity (MW) are left out.
+            proxy_element_name: Take the plants of this technology instead.
 
         Returns:
             pd.Series: The capacity (GW) per node and year of construction.
         """
+        technology = proxy_element_name or element.name
         data_raw = self.data.copy()
         data_raw = data_raw[
-            data_raw["DateOut"].isna()
-            | (data_raw["DateOut"] > element.settings.time.reference_year)
+            (
+                data_raw["DateOut"].isna()
+                | (data_raw["DateOut"] > element.settings.time.reference_year)
+            )
+            & (data_raw["Capacity"] >= min_capacity)
         ]
         data = data_raw.groupby(["technology", "node", "year"])["Capacity"].sum()
         data = data.sort_index() / 1000  # convert MW to GW
-        assert element.name in data.index.get_level_values(0), (
-            f"Existing capacity data for {element.name} is not available in the "
+        assert technology in data.index.get_level_values(0), (
+            f"Existing capacity data for {technology} is not available in the "
             "PowerPlantMatching dataset."
         )
-        data = data.loc[element.name]
+        data = data.loc[technology]
         reference_year = element.settings.time.reference_year
         data = data[data.index.get_level_values("year") < reference_year]
         return format_capacity_existing(data)

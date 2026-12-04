@@ -47,15 +47,20 @@ class EuroCalliope(Dataset[pd.Series]):
         Note: The PV is roof-top PV, not ground-mounted PV.
         Ground-mounted PV is competing with wind onshore.
         Onshore wind is "wind_onshore_monopoly".
+        TODO currently only copying the data for NO and CH and assigning the same
+        values to utility and rooftop, but in the future this
+        should be replaced with more accurate data for NO and CH.
 
         """
         data: dict[tuple[str, str], float] = {}
         data[("wind_onshore", "NO")] = 11.045267511637062 * 100
         data[("wind_offshore", "NO")] = 8.202832823416685 * 100
-        data[("photovoltaics", "NO")] = 0.28532725082404814 * 100
+        data[("photovoltaics_utility", "NO")] = 0.28532725082404814 * 100
+        data[("photovoltaics_rooftop", "NO")] = 0.28532725082404814 * 100
         data[("wind_onshore", "CH")] = 0.4275919580817223 * 100
         data[("wind_offshore", "CH")] = 0.0
-        data[("photovoltaics", "CH")] = 0.5971794910850416 * 100
+        data[("photovoltaics_utility", "CH")] = 0.5971794910850416 * 100
+        data[("photovoltaics_rooftop", "CH")] = 0.5971794910850416 * 100
         return pd.Series(data, name="potential_capacity_gw")
 
     # -------- methods ------------------------
