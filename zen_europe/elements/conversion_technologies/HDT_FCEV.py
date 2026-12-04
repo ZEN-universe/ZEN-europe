@@ -5,11 +5,11 @@ from typing import TYPE_CHECKING
 from zen_europe.datasets.dataset_collections.existing_vehicle_capacity import (
     ExistingVehicleCapacity,
 )
+from zen_europe.datasets.dataset_collections.technology_diffusion import (
+    TechnologyDiffusion,
+)
 from zen_europe.datasets.dataset_collections.truck_mileage_demand import (
     TruckMileageDemand,
-)
-from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
-    TechnologyDiffusionMannhardt,
 )
 from zen_europe.datasets.datasets.technology.truck_technologies_icct import (
     TruckTechnologiesICCT,
@@ -153,5 +153,7 @@ class HDT_FCEV(ConversionTechnology):
         """
         if not self.settings.investment.use_diffusion_rates:
             return self.max_diffusion_rate
-        diffusion_rates = TechnologyDiffusionMannhardt(source_path=self.source_path)
-        return diffusion_rates.get_max_diffusion_rate(self)
+        diffusion_rates = TechnologyDiffusion(
+            settings=self.settings, source_path=self.source_path
+        )
+        return diffusion_rates.get_max_diffusion_rate(self, proxy_technology="BEV")

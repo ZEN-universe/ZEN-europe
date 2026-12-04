@@ -8,6 +8,9 @@ import pandas as pd
 from zen_europe.datasets.dataset_collections.power_line_capacity_limit import (
     PowerLineCapacityLimit,
 )
+from zen_europe.datasets.dataset_collections.technology_diffusion import (
+    TechnologyDiffusion,
+)
 from zen_europe.datasets.dataset_collections.transport_technologies_costs import (
     TransportTechnologiesCosts,
 )
@@ -17,9 +20,6 @@ from zen_europe.datasets.datasets.carrier.neumann_2022_transmission_losses impor
 )
 from zen_europe.datasets.datasets.technology.dea_energy_transport import (
     DEAEnergyTransport,
-)
-from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
-    TechnologyDiffusionMannhardt,
 )
 
 if TYPE_CHECKING:
@@ -184,5 +184,7 @@ class PowerLine(TransportTechnology):
         """
         if not self.settings.investment.use_diffusion_rates:
             return self.max_diffusion_rate
-        diffusion_rates = TechnologyDiffusionMannhardt(source_path=self.source_path)
-        return diffusion_rates.get_max_diffusion_rate(self)
+        diffusion_rates = TechnologyDiffusion(
+            settings=self.settings, source_path=self.source_path
+        )
+        return diffusion_rates.get_max_diffusion_rate(self, proxy_technology="thermal")

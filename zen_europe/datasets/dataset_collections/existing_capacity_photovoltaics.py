@@ -52,18 +52,29 @@ class ExistingCapacityPhotovoltaics(DatasetCollection):
             "powerplantmatching": PowerPlantMatching(self.source_path),
         }
 
+    def calculate_capacity_existing(self, element: Technology) -> pd.Series:
+        """Calculate the existing capacity (GW) of utility-scale or rooftop
+        photovoltaics per node and year of construction, without writing it to
+        the element."""
+        if element.name == "photovoltaics_utility":
+            return self._get_utility(element)
+        if element.name == "photovoltaics_rooftop":
+            return self._get_rooftop(element)
+        raise ValueError(
+            f"No existing photovoltaic capacity is available for {element.name}."
+        )
+
     def get_capacity_existing(self, element: Technology) -> Attribute:
         """Get the existing capacity of utility-scale or rooftop photovoltaics."""
+        data = self.calculate_capacity_existing(element)
         if element.name == "photovoltaics_utility":
-            data = self._get_utility(element)
             description = (
                 "The existing capacity of utility-scale photovoltaics is the "
                 "capacity of the PowerPlantMatching plants of at least "
                 f"{self.MIN_UTILITY_CAPACITY_MW:g} MW. Smaller plants are rooftop "
                 "installations, which PowerPlantMatching only lists for Germany."
             )
-        elif element.name == "photovoltaics_rooftop":
-            data = self._get_rooftop(element)
+        else:
             description = (
                 "The existing capacity of rooftop photovoltaics is the total "
                 "photovoltaic capacity of the IRENA Renewable Capacity Statistics "
@@ -71,10 +82,6 @@ class ExistingCapacityPhotovoltaics(DatasetCollection):
                 f"plants of at least {self.MIN_UTILITY_CAPACITY_MW:g} MW. Where the "
                 "utility-scale capacity exceeds the IRENA total, the rooftop "
                 "capacity is zero."
-            )
-        else:
-            raise ValueError(
-                f"No existing photovoltaic capacity is available for {element.name}."
             )
         source = SourceInformation(description=description, metadata=self.metadata)
         return element.capacity_existing.set_data(df=data, source=source, unit="GW")

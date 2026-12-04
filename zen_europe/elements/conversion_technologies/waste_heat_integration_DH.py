@@ -10,9 +10,6 @@ from zen_creator import (
 )
 
 from zen_europe.datasets.datasets.technology.stark2025 import Stark2025
-from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
-    TechnologyDiffusionMannhardt,
-)
 
 if TYPE_CHECKING:
     from zen_creator.model import Model
@@ -24,8 +21,6 @@ class WasteHeatIntegrationDH(ConversionTechnology):
     name: str = "waste_heat_integration_DH"
     # technology the lifetime is taken from
     lifetime_proxy: ClassVar[str] = "district_heating_grid"
-    # technology the diffusion rate is taken from
-    diffusion_proxy: ClassVar[str] = "heat_pump_DH"
 
     def __init__(self, model: Model, power_unit: str = "MW"):
         super().__init__(model=model, power_unit=power_unit)
@@ -95,10 +90,5 @@ class WasteHeatIntegrationDH(ConversionTechnology):
             ),
         )
 
-    def _set_max_diffusion_rate(self) -> Attribute:
-        """Max diffusion rate of the district heating heat pump."""
-        if not self.settings.investment.use_diffusion_rates:
-            return self.max_diffusion_rate
-        return TechnologyDiffusionMannhardt(
-            source_path=self.source_path
-        ).get_max_diffusion_rate(self, proxy_element_name=self.diffusion_proxy)
+    # No maximum diffusion rate: the feed-in is a heat exchanger and piping, a mature
+    # technology whose build-out is not limited by installation knowledge.

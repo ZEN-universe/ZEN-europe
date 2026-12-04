@@ -7,6 +7,9 @@ import pandas as pd
 from zen_europe.datasets.dataset_collections.technology_cost_database import (
     TechnologyCostDatabase,
 )
+from zen_europe.datasets.dataset_collections.technology_diffusion import (
+    TechnologyDiffusion,
+)
 from zen_europe.datasets.datasets.technology.battery_storage_nrel import (
     BatteryStorageNREL,
 )
@@ -16,9 +19,6 @@ from zen_europe.datasets.datasets.technology.emmes_energy_storage import (
 from zen_europe.datasets.datasets.technology.self_discharge_alt import SelfDischargeAlt
 from zen_europe.datasets.datasets.technology.storage_technologies_schmidt import (
     StorageTechnologiesSchmidt,
-)
-from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
-    TechnologyDiffusionMannhardt,
 )
 
 if TYPE_CHECKING:
@@ -138,8 +138,10 @@ class Battery(StorageTechnology):
         """
         if not self.settings.investment.use_diffusion_rates:
             return self.max_diffusion_rate
-        diffusion_rates = TechnologyDiffusionMannhardt(source_path=self.source_path)
-        return diffusion_rates.get_max_diffusion_rate(self)
+        diffusion_rates = TechnologyDiffusion(
+            settings=self.settings, source_path=self.source_path
+        )
+        return diffusion_rates.get_max_diffusion_rate(self, proxy_technology="BEV")
 
     def _set_capacity_existing(self) -> Attribute:
         """

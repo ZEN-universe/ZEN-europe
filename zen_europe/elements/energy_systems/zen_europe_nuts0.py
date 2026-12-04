@@ -11,10 +11,10 @@ import numpy as np
 from zen_creator import AssumptionInformation, Attribute, EnergySystem, Scenario
 
 from zen_europe.datasets.dataset_collections.edges import Edges
-from zen_europe.datasets.datasets.energy_system.nuts_shp import NUTSshp
-from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
-    TechnologyDiffusionMannhardt,
+from zen_europe.datasets.dataset_collections.technology_diffusion import (
+    TechnologyDiffusion,
 )
+from zen_europe.datasets.datasets.energy_system.nuts_shp import NUTSshp
 
 
 class EnergySystemNuts0(EnergySystem):
@@ -66,7 +66,9 @@ class EnergySystemNuts0(EnergySystem):
         """
         Sets the knowledge depreciation rate of the energy system.
         """
-        diffusion_rates = TechnologyDiffusionMannhardt(source_path=self.source_path)
+        diffusion_rates = TechnologyDiffusion(
+            settings=self.settings, source_path=self.source_path
+        )
         return diffusion_rates.get_knowledge_depreciation_rate(self)
 
     def _set_knowledge_spillover_rate(self) -> Attribute:
@@ -86,7 +88,9 @@ class EnergySystemNuts0(EnergySystem):
                     ),
                 ),
             )
-        diffusion_rates = TechnologyDiffusionMannhardt(source_path=self.source_path)
+        diffusion_rates = TechnologyDiffusion(
+            settings=self.settings, source_path=self.source_path
+        )
         return diffusion_rates.get_knowledge_spillover_rate(self)
 
     def _set_market_share_unbounded(self) -> Attribute:
@@ -102,7 +106,9 @@ class EnergySystemNuts0(EnergySystem):
                     description=("No market share is exempt from the diffusion limit."),
                 ),
             )
-        diffusion_rates = TechnologyDiffusionMannhardt(source_path=self.source_path)
+        diffusion_rates = TechnologyDiffusion(
+            settings=self.settings, source_path=self.source_path
+        )
         return diffusion_rates.get_market_share_unbounded(self)
 
     def _set_price_carbon_emissions_budget_overshoot(self) -> Attribute:

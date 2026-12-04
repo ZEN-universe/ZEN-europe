@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 from zen_europe.datasets.dataset_collections.carrier_availability import (
     CarrierAvailability,
 )
-from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
-    TechnologyDiffusionMannhardt,
+from zen_europe.datasets.dataset_collections.technology_diffusion import (
+    TechnologyDiffusion,
 )
 from zen_europe.utils.utils import (
     calculate_capacity_addition_from_cumulative,
@@ -149,5 +149,7 @@ class OilToKeroseneConversion(ConversionTechnology):
             or not self.settings.investment.use_existing_oil_to_x_capacities
         ):
             return self.max_diffusion_rate
-        diffusion_rates = TechnologyDiffusionMannhardt(source_path=self.source_path)
-        return diffusion_rates.get_max_diffusion_rate(self)
+        diffusion_rates = TechnologyDiffusion(
+            settings=self.settings, source_path=self.source_path
+        )
+        return diffusion_rates.get_max_diffusion_rate(self, proxy_technology="thermal")

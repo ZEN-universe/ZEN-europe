@@ -15,11 +15,11 @@ from zen_europe.datasets.dataset_collections.glass_production_data import (
 from zen_europe.datasets.dataset_collections.technology_cost_database import (
     TechnologyCostDatabase,
 )
+from zen_europe.datasets.dataset_collections.technology_diffusion import (
+    TechnologyDiffusion,
+)
 from zen_europe.datasets.datasets.technology.IOGP_carbon_storage_projects import (
     IOGPCarbonStorageProjects,
-)
-from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
-    TechnologyDiffusionMannhardt,
 )
 
 if TYPE_CHECKING:
@@ -36,7 +36,6 @@ class GlassPostComb(RetrofittingTechnology):
     # costs, lifetime, construction time and diffusion of the same DEA capture unit
     # as the cement kiln
     cost_proxy: ClassVar[str] = "cement_post_comb"
-    diffusion_proxy: ClassVar[str] = "cement_post_comb"
 
     def __init__(self, model: Model, power_unit: str = "tCO2/h"):
         super().__init__(model=model, power_unit=power_unit)
@@ -154,9 +153,9 @@ class GlassPostComb(RetrofittingTechnology):
         )
 
     def _set_max_diffusion_rate(self) -> Attribute:
-        """Max diffusion rate of cement_post_comb."""
+        """The regressed rate of the thermal plants."""
         if not self.settings.investment.use_diffusion_rates:
             return self.max_diffusion_rate
-        return TechnologyDiffusionMannhardt(
-            source_path=self.source_path
-        ).get_max_diffusion_rate(self, proxy_element_name=self.diffusion_proxy)
+        return TechnologyDiffusion(
+            settings=self.settings, source_path=self.source_path
+        ).get_max_diffusion_rate(self, proxy_technology="thermal")

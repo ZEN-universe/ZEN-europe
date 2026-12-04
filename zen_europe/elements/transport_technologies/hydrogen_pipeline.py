@@ -3,6 +3,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from zen_europe.datasets.dataset_collections.edges import Edges
+from zen_europe.datasets.dataset_collections.technology_diffusion import (
+    TechnologyDiffusion,
+)
 from zen_europe.datasets.dataset_collections.transport_technologies_costs import (
     TransportTechnologiesCosts,
 )
@@ -11,9 +14,6 @@ from zen_europe.datasets.datasets.technology.dea_energy_transport import (
 )
 from zen_europe.datasets.datasets.technology.ec_pci_pmi_list import (
     ECProjectsOfCommonInterest,
-)
-from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
-    TechnologyDiffusionMannhardt,
 )
 
 if TYPE_CHECKING:
@@ -119,8 +119,10 @@ class HydrogenPipeline(TransportTechnology):
         """
         if not self.settings.investment.use_diffusion_rates:
             return self.max_diffusion_rate
-        diffusion_rates = TechnologyDiffusionMannhardt(source_path=self.source_path)
-        return diffusion_rates.get_max_diffusion_rate(self)
+        diffusion_rates = TechnologyDiffusion(
+            settings=self.settings, source_path=self.source_path
+        )
+        return diffusion_rates.get_max_diffusion_rate(self, proxy_technology="thermal")
 
     # ---------- Attributes that still have to be ported ----------
 
