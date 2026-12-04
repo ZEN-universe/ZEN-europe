@@ -14,6 +14,7 @@ from zen_europe.datasets.datasets.financial.dea import DEA
 from zen_europe.datasets.datasets.financial.ECB import _read_cache, _write_cache
 from zen_europe.datasets.datasets.financial.euref import EUREF
 from zen_europe.datasets.datasets.financial.luw import LUW
+from zen_europe.datasets.datasets.financial.potencia import Potencia
 
 from .conftest import RAW_DATA_PATH
 
@@ -89,6 +90,33 @@ def test_luw_methanation_vopex_is_converted_from_euro_per_kwh() -> None:
 
     assert (vopex["unit"] == "Euro/MWh").all()
     assert (vopex["value"] == 1000 * vopex["value_src"]).all()
+
+
+@pytest.mark.skipif(
+    not (COST_PATH / "potencia").exists(),
+    reason="the Potencia cost data is not available",
+)
+@pytest.mark.parametrize(
+    ("chp", "plant"),
+    [
+        ("hard_coal_CHP", "hard_coal_plant"),
+        ("lignite_CHP", "lignite_coal_plant"),
+        ("natural_gas_CHP", "natural_gas_turbine"),
+        ("oil_CHP", "oil_plant"),
+        ("biomass_CHP", "biomass_plant"),
+    ],
+)
+def test_potencia_chp_costs_more_than_the_electricity_only_plant(
+    chp: str, plant: str
+) -> None:
+    """Potencia reports a CHP variant of each plant, which costs more per kW of
+    electricity and is less efficient electrically."""
+    costs = Potencia(RAW_DATA_PATH).get_costs()
+
+    for variable, more in (("capex", True), ("fopex", True), ("efficiency", False)):
+        value_chp = _select(costs, chp, variable)["value"]
+        value_plant = _select(costs, plant, variable)["value"]
+        assert ((value_chp > value_plant) == more).all(), variable
 
 
 @pytest.mark.skipif(

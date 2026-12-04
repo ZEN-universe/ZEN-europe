@@ -43,6 +43,26 @@ _EFFICIENCY_TECHNOLOGY_NAMES = {
     "oil": "oil_plant",
     "biomass": "biomass_plant",
 }
+# main activity combined heat and power (CHP) plants per fuel, next to the
+# gross electricity production of all plants that the CHP share is taken of.
+# Autoproducer CHP plants are left out: they mostly supply industrial heat, which
+# the industrial boilers cover, and only their sold heat is reported.
+_CHP_NRG_BAL = {
+    "TI_EHG_MAPCHP_E": "input",
+    "GEP_MAPCHP": "electricity",
+    "GHP_MAPCHP": "heat",
+    "GEP_MAPE": "electricity_only",
+    "GEP_APE": "electricity_autoproducer",
+    "GEP_APCHP": "electricity_autoproducer_chp",
+}
+_CHP_TECHNOLOGY_NAMES = {
+    "lignite": "lignite_CHP",
+    "hard_coal": "hard_coal_CHP",
+    "waste": "waste_CHP",
+    "natural_gas": "natural_gas_CHP",
+    "oil": "oil_CHP",
+    "biomass": "biomass_CHP",
+}
 
 
 _HEAT_TECHNOLOGY_NAMES = {
@@ -402,6 +422,35 @@ class Eurostat(Dataset[pd.DataFrame]):
         return self._query_efficiencies()
 
     @instance_cache
+    def get_chp_efficiencies(self) -> pd.DataFrame:
+        """Fleet electrical and heat efficiency (columns) of main activity CHP
+        plants per technology, at the latest available Eurostat year."""
+        chp = self._query_chp().groupby(level="siec").sum()
+        return pd.DataFrame(
+            {output: chp[output] / chp["input"] for output in ("electricity", "heat")}
+        )
+
+    @instance_cache
+    def get_chp_shares(self) -> pd.DataFrame:
+        """Share of back-pressure CHP plants in the gross electricity production
+        of a fuel per node (rows) and CHP technology (columns), at the latest
+        available Eurostat year. The row "Europe" is the share of all nodes.
+
+        The CHP plants produce the heat of the main activity CHP plants at the
+        heat-to-electricity ratio of all nodes. The rest of their electricity is
+        produced in condensing operation, like in electricity-only plants, which
+        Eurostat counts as CHP electricity of extraction plants."""
+        chp = self._query_chp()
+        europe = chp.groupby(level="siec").sum()
+        chp = pd.concat([chp, pd.concat({"Europe": europe})])
+        heat_per_electricity = europe["heat"] / europe["electricity"]
+        electricity = chp["heat"] / heat_per_electricity.reindex(
+            chp.index, level="siec"
+        )
+        production = chp.filter(like="electricity").sum(axis=1)
+        return (electricity / production).clip(upper=1).unstack("siec")
+
+    @instance_cache
     def get_total_heat_household(self) -> pd.DataFrame:
         """Heat consumption per node."""
         return self._query_total_heat_household()
@@ -496,6 +545,32 @@ class Eurostat(Dataset[pd.DataFrame]):
             .rename(_EFFICIENCY_TECHNOLOGY_NAMES, axis=1)
         )
         return efficiencies.loc["output"] / efficiencies.loc["input"]
+
+    def _query_chp(self) -> pd.DataFrame:
+        """Inputs and outputs of the CHP plants (columns) per node and CHP
+        technology, at the latest available Eurostat year [GWh]."""
+        chp = self._query_siec_data(
+            nrg_bal=_CHP_NRG_BAL,
+            siec=_EFFICIENCY_SIEC,
+            start_period=_EUROSTAT_START_YEAR,
+        )
+        chp = cast(
+            pd.DataFrame,
+            chp.drop(["freq", "unit"], axis=1)
+            .set_index(["nrg_bal", "geo\\TIME_PERIOD", "siec"])
+            .squeeze(),
+        )
+        chp = chp.ffill(axis=1)
+        chp.columns = chp.columns.astype(int)
+        chp = chp[self.eurostat_year].unstack("nrg_bal").fillna(0)
+        chp = chp.rename(columns=_CHP_NRG_BAL)
+        chp = chp.rename(index=_EFFICIENCY_SIEC, level="siec")
+        chp = chp.drop("uranium", level="siec", errors="ignore")
+        chp = chp.rename(index=_CHP_TECHNOLOGY_NAMES, level="siec")
+        chp.index.names = ["node", "siec"]
+        # aggregates such as EU27_2020 would count their countries twice
+        countries = ~chp.index.get_level_values("node").str.contains("_")
+        return chp[countries]
 
     def _query_total_heat_household(self) -> pd.DataFrame:
         """Load total Eurostat household-electricity heat data for NO + UK."""

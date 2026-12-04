@@ -37,6 +37,10 @@ _COST_TECHS: dict[str, str] = {
     "biomass_plant_CCS": "BiomassPowerPlant+CCTS",
     "oil_plant": "OilPowerPlant(CCGT)",
     "fuel_cell": "FuelCell",
+    "hard_coal_CHP": "HardcoalCHP",
+    "lignite_CHP": "LigniteCHP",
+    "natural_gas_CHP": "GasCHP(CCGT)",
+    "biomass_CHP": "BiomassCHP",
 }
 # efficiency sheet uses yet another label set, only covering thermal plants
 _EFFICIENCY_TECHS: dict[str, str] = {

@@ -25,10 +25,8 @@ from zen_europe.datasets.datasets.financial._cost_schema import (
 # has no separate size-name translator, unlike DEA); a fixed letter means the technology
 # only
 # exists at that one Potencia size. Co-generation is not part of this key: it is derived
-# from
-# whether "CCS" appears in the internal technology name (see `_cogen`), matching the
-# legacy
-# script's own logic.
+# from whether the internal technology name ends in "_CHP" and contains "CCS" (see
+# `_cogen`).
 #
 # Not ported (documented limitations):
 # - `solar_thermal`, `smr` ("Nuclear IV"): both exist in the raw file but neither
@@ -109,6 +107,25 @@ _TECHS: dict[str, tuple[str, str, str | None]] = {
     # cycle, which costs over four times as much as the other agencies' oil plants
     "oil_plant": ("Fuel oil fired power plants", "Steam turbine", None),
     "fuel_cell": ("Fuel cells", "Hydrogen fuel cell power plant", None),
+    # the CHP variants of the electricity-only plants above (see `_cogen`)
+    "hard_coal_CHP": ("Coal fired power plants", "Supercritical steam turbine", None),
+    "lignite_CHP": ("Lignite fired power plants", "Supercritical steam turbine", None),
+    "natural_gas_CHP": (
+        "Gas fired power plants (Natural gas, biogas)",
+        "Gas turbine combined cycle",
+        None,
+    ),
+    "oil_CHP": ("Fuel oil fired power plants", "Steam turbine", None),
+    "biomass_CHP": (
+        "Biomass and waste fired power plants",
+        "Fluidized bed combustion",
+        None,
+    ),
+    "waste_CHP": (
+        "Biomass and waste fired power plants",
+        "Fluidized bed combustion",
+        None,
+    ),
 }
 
 # `tech_proj` block header label (the row where the "Type:" column == "Type") -> our
@@ -139,7 +156,8 @@ _END_YEAR = 2050
 
 
 def _cogen(technology: str) -> str:
-    return "Electricity only with CCS" if "CCS" in technology else "Electricity only"
+    output = "CHP" if technology.endswith("_CHP") else "Electricity only"
+    return f"{output} with CCS" if "CCS" in technology else output
 
 
 class Potencia(Dataset[pd.DataFrame]):
