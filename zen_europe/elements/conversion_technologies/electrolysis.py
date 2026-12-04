@@ -4,15 +4,16 @@ from typing import TYPE_CHECKING, cast
 
 import pandas as pd
 
+from zen_europe.datasets.dataset_collections.electrolysis_capacity import (
+    ElectrolysisCapacity,
+)
 from zen_europe.datasets.dataset_collections.technology_cost_database import (
     TechnologyCostDatabase,
 )
 from zen_europe.datasets.datasets.financial.dea import DEA
-from zen_europe.datasets.datasets.technology.hydrogen_europe import HydrogenEurope
 from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
     TechnologyDiffusionMannhardt,
 )
-from zen_europe.utils.utils import format_capacity_existing
 
 if TYPE_CHECKING:
     from zen_creator.model import Model
@@ -184,23 +185,9 @@ class Electrolysis(ConversionTechnology):
             Attribute: An Attribute object containing the existing capacity data.
         """
         if self.settings.investment.use_existing_capacities:
-            hydrogen_europe_dataset = HydrogenEurope(source_path=self.source_path)
-            raw_capacity = hydrogen_europe_dataset.get_capacity_existing()
-            cf = self._electricity_conversion_factor()
-            capacity_existing = format_capacity_existing(
-                cast(pd.Series, raw_capacity.squeeze()) / cf
-            )
-            attr = self.capacity_existing
-            source = SourceInformation(
-                description=(
-                    "The existing capacity of electrolysis is based on data from "
-                    "Hydrogen Europe (2024). The data is reported in electricity "
-                    "units, so we convert it to H2 quantities."
-                ),
-                metadata=hydrogen_europe_dataset.metadata,
-            )
-            attr.set_data(df=capacity_existing, source=source, unit="MW")
-            return attr
+            return ElectrolysisCapacity(
+                source_path=self.source_path
+            ).get_capacity_existing(self, self._electricity_conversion_factor())
         else:
             attr = self.capacity_existing
             attr.set_data(

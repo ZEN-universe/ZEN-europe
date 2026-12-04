@@ -15,6 +15,7 @@ from zen_europe.datasets.dataset_collections.ceramic_production_data import (
 from zen_europe.datasets.dataset_collections.food_production_data import (
     FoodProductionData,
 )
+from zen_europe.datasets.dataset_collections.glass_furnaces import GlassFurnaces
 from zen_europe.datasets.dataset_collections.glass_production_data import (
     GlassProductionData,
 )
@@ -120,6 +121,7 @@ class IndustryHeatSupply(DatasetCollection):
             ),
             "stark2025": Stark2025(self.source_path),
             "bever2024": Bever2024(self.source_path),
+            "glass_furnaces": GlassFurnaces(self.source_path),
         }
 
     # ---------- boilers ----------
@@ -349,7 +351,8 @@ class IndustryHeatSupply(DatasetCollection):
     def get_capacity_existing_kiln_fuel(
         self, element: ConversionTechnology
     ) -> Attribute:
-        """Get today's natural gas demand of the sector's kilns or furnaces."""
+        """Get today's natural gas demand of the sector's kilns or furnaces, minus
+        the fuel of the electric, hybrid and hydrogen-fired glass furnaces."""
         capacity = self._production_data(
             class_attribute(element, "sector")
         ).calculate_production(
@@ -357,6 +360,10 @@ class IndustryHeatSupply(DatasetCollection):
         ) * self._kiln_fuel_intensity(
             element
         )
+        for fuel in ("electricity", "hydrogen"):
+            other = self._furnace_fuel(element, fuel).groupby(level="node").sum()
+            capacity = capacity.sub(other, fill_value=0.0)
+        capacity = capacity.clip(lower=0.0)
         data = capacity.to_frame(element.settings.time.reference_year - 1)
         capacity_addition = calculate_capacity_addition_from_cumulative(data, element)
         return element.capacity_existing.set_data(
@@ -366,8 +373,26 @@ class IndustryHeatSupply(DatasetCollection):
             source=SourceInformation(
                 description=(
                     "The existing capacity equals the natural gas demand of today's "
-                    "kilns and furnaces."
+                    "kilns and furnaces, minus the fuel of the electric, hybrid and "
+                    "hydrogen-fired glass furnaces (see electricity_to_glass_fuel and "
+                    "hydrogen_to_glass_fuel)."
                 ),
+                metadata=self.metadata,
+            ),
+        )
+
+    def get_capacity_existing_low_carbon_kiln_fuel(
+        self, element: ConversionTechnology
+    ) -> Attribute:
+        """Get the fuel of today's electric, hybrid or hydrogen-fired glass
+        furnaces."""
+        fuel = class_attribute(element, "fuel")
+        return element.capacity_existing.set_data(
+            default_value=0.0,
+            unit="GW",
+            df=format_capacity_existing(self._furnace_fuel(element, fuel)),
+            source=SourceInformation(
+                description=self._glass_furnaces().get_description(fuel),
                 metadata=self.metadata,
             ),
         )
@@ -428,6 +453,20 @@ class IndustryHeatSupply(DatasetCollection):
                 metadata=self.metadata,
             ),
         )
+
+    def _glass_furnaces(self) -> GlassFurnaces:
+        return cast(GlassFurnaces, self.data["glass_furnaces"])
+
+    def _furnace_fuel(self, element: ConversionTechnology, fuel: str) -> pd.Series:
+        """Glass fuel (GW) of the glass furnaces running on `fuel` per node and year
+        of construction; empty for the other sectors."""
+        capacity = self._glass_furnaces().get_capacity_existing(
+            fuel, self._kiln_fuel_intensity(element)
+        )
+        if class_attribute(element, "sector") != "glass":
+            return capacity.iloc[:0]
+        nodes = element.model.config.system.set_nodes
+        return capacity[capacity.index.get_level_values(0).isin(nodes)]
 
     def _kiln_fuel_intensity(self, element: ConversionTechnology) -> float:
         sector = class_attribute(element, "sector")

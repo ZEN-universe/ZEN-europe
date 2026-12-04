@@ -26,6 +26,16 @@ class ShippingTechnologiesKorberg(Dataset[dict[str, pd.DataFrame]]):
 
     MONEY_YEAR = 2021
 
+    # nominal propulsion capacity of the case study ship of each category (MW,
+    # Table 2), defined from the average mechanical output in the third IMO GHG
+    # study; the engines operate at 75% of their maximum continuous rating
+    NOMINAL_PROPULSION_CAPACITY: dict[str, float] = {
+        "large_ferry": 11.0,
+        "general_cargo": 6.0,
+        "bulk_carrier": 15.0,
+        "container_ship": 55.0,
+    }
+
     def __init__(self, source_path: Path | str | None = None):
         super().__init__(source_path=source_path)
         self.get_inflation_rate = ECBInflation().get_inflation_rate
@@ -82,8 +92,7 @@ class ShippingTechnologiesKorberg(Dataset[dict[str, pd.DataFrame]]):
         }
         if technology not in conversion_factors:
             raise ValueError(
-                f"Conversion factors for technology"
-                f"'{technology}' are not available."
+                f"Conversion factors for technology'{technology}' are not available."
             )
         return conversion_factors[technology]
 
@@ -210,6 +219,13 @@ class ShippingTechnologiesKorberg(Dataset[dict[str, pd.DataFrame]]):
             )
         capex = self.get_capex_specific(technology)[0]
         return fixed_opex_values[technology.name] * capex
+
+    def get_nominal_propulsion_capacity(self, ship_category: str) -> float:
+        """
+        Get the nominal propulsion capacity (MW) of a ship category of Table 2:
+        large_ferry, general_cargo, bulk_carrier or container_ship.
+        """
+        return self.NOMINAL_PROPULSION_CAPACITY[ship_category]
 
     def get_max_load(self, technology: ConversionTechnology) -> Attribute:
         """

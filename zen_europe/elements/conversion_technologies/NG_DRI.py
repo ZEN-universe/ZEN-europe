@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from zen_europe.datasets.dataset_collections.dri_plants import DRIPlants
 from zen_europe.datasets.dataset_collections.industrial_waste_heat import (
     IndustrialWasteHeat,
 )
@@ -113,6 +114,14 @@ class NG_DRI(ConversionTechnology):
         """
         steel_woertler_dataset = SteelTechnologiesWoertler(self.source_path)
         return steel_woertler_dataset.get_capex_specific(self)
+
+    def _set_capacity_existing(self) -> Attribute:
+        """
+        Sets the existing capacity of NG-DRI: the plants under construction.
+        """
+        if not self.settings.investment.use_existing_capacities:
+            return self.capacity_existing
+        return DRIPlants(self.source_path).get_capacity_existing(self)
 
     def _set_max_diffusion_rate(self) -> Attribute:
         """
