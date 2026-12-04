@@ -140,7 +140,26 @@ reading the cache:
 
 A dataset is constructed on its first call and reused for the rest of the
 process. The arguments of the first call (source path, settings, nodes) are
-the ones that are used. 
+the ones that are used.
+
+7. Do not import other datasets
+-------------------------------
+
+A dataset only processes its own source and does not import another dataset
+class. When a value needs data from a second source, combine the two in a
+``DatasetCollection``. The exception is the currency and inflation conversion
+of the ECB (``ECBInflation``, ``ECBDollar2Euro``), which every cost source
+needs. Module-level constants and shared schemas, such as
+``financial/_cost_schema.py``, may be imported.
+
+8. Put common constants in ``Constants``
+-----------------------------------------
+
+Physical constants and unit conversions that are not specific to one source
+(energy contents, densities, hours per year, ...) belong in
+``zen_europe/utils/constants.py``, with a docstring and a reference where the
+value is not definitional. Use ``Constants.GJ_PER_MWH`` instead of a local
+``3.6``.
 
 Rules for dataset collections
 =============================
@@ -168,7 +187,9 @@ collection uses:
        }
 
 The metadata of the collection is built from these entries, including nested
-collections, so the citations of all sources end up in ``sources.md``.
+collections, so the citations of all sources end up in ``sources.md``. Every
+dataset the collection uses must therefore be listed here and read through
+``self.data``; a collection does not instantiate datasets anywhere else.
 
 3. Only combine
 ---------------
@@ -219,6 +240,16 @@ The ``name`` of the class is the name of the element in ZEN-garden and must be
 unique. The ZEN-creator templates (``aa_template.py`` in each element folder
 of ZEN-creator) are a starting point.
 
+Every element inherits directly from its ZEN-creator class. Do not add group
+classes or mixins in between, such as a ``CombinedHeatAndPowerPlant`` parent of
+``biomass_CHP`` and ``natural_gas_CHP``: each element can then be read on its
+own. Logic that several elements share goes in a dataset collection (data) or
+in a function in ``zen_europe/utils/`` (code).
+
+A new technology follows the logic of its siblings, including the global
+settings they implement, such as ``investment.use_existing_capacities``,
+``investment.use_diffusion_rates`` and ``investment.use_construction_times``.
+
 2. Implement the required methods
 ---------------------------------
 Some attributes are required by ZEN-garden and must be set in every element.
@@ -254,6 +285,12 @@ an explicit assumption. It does not read or transform raw data:
 Use ``SourceInformation`` for values from a source and
 ``AssumptionInformation`` for modeling choices. An attribute may read other
 attributes, also of other elements. They are built on demand.
+
+Elements contain no values from a source: a sourced value goes in the dataset
+of its source, which is created if it does not exist yet. Every final value
+without a source carries an ``AssumptionInformation``. Intermediate modeling
+choices without a source, such as a cutoff or a margin, may be constants of a
+collection, explained in the description of its ``SourceInformation``.
 
 4. Register the element
 -----------------------

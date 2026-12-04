@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import ast
 import importlib
 import inspect
 from pathlib import Path
+from typing import cast
 
 from zen_creator import Dataset
 
@@ -36,6 +38,33 @@ def test_all_datasets_cite_a_url_or_doi() -> None:
     assert dataset_classes
     for dataset_cls in dataset_classes:
         dataset_cls._set_metadata(dataset_cls.__new__(dataset_cls))
+
+
+# the currency and inflation conversion that every cost source needs
+ALLOWED_DATASET_IMPORTS = {"ECBInflation", "ECBDollar2Euro"}
+
+
+def test_datasets_do_not_import_other_datasets() -> None:
+    """A dataset only processes its own source; combining sources belongs in a
+    DatasetCollection. Constants and schemas of other modules may be imported."""
+    root = Path(datasets_module.__file__).parent
+    violations = []
+    for path in sorted(root.rglob("[!_]*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8-sig"))):
+            if not isinstance(node, ast.ImportFrom) or not (
+                node.module or ""
+            ).startswith(datasets_module.__name__):
+                continue
+            module = importlib.import_module(cast(str, node.module))
+            for alias in node.names:
+                imported = getattr(module, alias.name, None)
+                if (
+                    inspect.isclass(imported)
+                    and issubclass(imported, Dataset)
+                    and alias.name not in ALLOWED_DATASET_IMPORTS
+                ):
+                    violations.append(f"{path.relative_to(root)}: {alias.name}")
+    assert not violations, violations
 
 
 def _dataset_classes() -> list[type[Dataset]]:

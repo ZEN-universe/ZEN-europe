@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from zen_europe.datasets.dataset_collections.existing_capacity_pyrolysis import (
+    ExistingCapacityPyrolysis,
+)
 from zen_europe.datasets.dataset_collections.technology_cost_database import (
     TechnologyCostDatabase,
 )
@@ -9,9 +12,6 @@ from zen_europe.datasets.dataset_collections.technology_diffusion import (
     TechnologyDiffusion,
 )
 from zen_europe.datasets.datasets.financial.dea import DEA
-from zen_europe.datasets.datasets.technology.biochar_market_report import (
-    BiocharMarketReport,
-)
 
 if TYPE_CHECKING:
     from zen_creator.model import Model
@@ -158,8 +158,9 @@ class Pyrolysis(ConversionTechnology):
             Attribute: An Attribute object containing the existing capacity data.
         """
         if self.settings.investment.use_existing_capacities:
-            biochar_dataset = BiocharMarketReport(source_path=self.source_path)
-            return biochar_dataset.get_capacity_existing(self)
+            return ExistingCapacityPyrolysis(
+                source_path=self.source_path
+            ).get_capacity_existing(self)
         else:
             attr = self.capacity_existing
             attr.set_data(

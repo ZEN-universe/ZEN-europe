@@ -12,9 +12,6 @@ from zen_creator.datasets.datasets.dataset import Dataset
 from zen_creator.datasets.datasets.metadata import MetaData
 from zen_creator.utils.attribute import Attribute
 
-from zen_europe.datasets.datasets.carrier.ipcc_emission_factors import (
-    IPCCEmissionFactors,
-)
 from zen_europe.datasets.datasets.financial.ECB import ECBDollar2Euro, ECBInflation
 from zen_europe.utils.constants import Constants
 
@@ -164,11 +161,11 @@ class AgoraIndustrySteel(Dataset[pd.Series]):
         )
         return attr
 
-    def _get_raw_conversion_factor(
+    def get_raw_conversion_factor(
         self, element: ConversionTechnology
     ) -> dict[str, float]:
         """
-        Get the raw conversion factor of steel production technologies.
+        Get the raw conversion factor of steel production technologies (GWh/t).
         """
         conversion_factor = {
             "BF_BOF": {"hard_coal": (14.8 + 4.7)},  # GJ/tproduct
@@ -198,7 +195,7 @@ class AgoraIndustrySteel(Dataset[pd.Series]):
         The flows are taken from the different steel production technologies and
         their flow charts.
         """
-        data = self._get_raw_conversion_factor(element)
+        data = self.get_raw_conversion_factor(element)
         attr = element.conversion_factor
         attr.set_data(
             default_value=[
@@ -317,66 +314,19 @@ class AgoraIndustrySteel(Dataset[pd.Series]):
         )
         return attr
 
-    def get_carbon_intensity_technology(
-        self, element: ConversionTechnology
-    ) -> Attribute:
+    def get_total_emissions(self, element: ConversionTechnology) -> float:
         """
-        Get the carbon intensity of steel production technologies.
-
-        The carbon intensity is derived from the process emissions
-        (from the reduction reaction, sintering, coking
-        and lime production) net of the emissions already attributed to
-        hard coal combustion via its carrier-level
-        carbon intensity, based on Agora Industry (2021),
-        'Low-carbon technologies for the global steel transformation'.
-
-        Returns:
-            Attribute: An Attribute object containing the carbon intensity data.
+        Get the total direct CO2 emissions of a steel route (t per t of steel):
+        reduction reaction, sintering, coking and lime production, including the
+        emissions of the fuel inputs.
         """
-        attr = element.carbon_intensity_technology
         total_emissions = {  # ton/tproduct
             "BF_BOF": 0.28 + 0.93 + 0.4 + 0.08 + 0.18,
             "NG_DRI": 0.35 + 0.04 + 0.17,
             "H2_DRI": 0.01,
             "EAF": 0.01,
         }
-        # it is assumed that H2-DRI and EAF use charcoal (carbon neutral)
-        # so the 0.01 t/tproduct is the emissions are from the process, not the fuel.
-        carrier_exemption = {
-            "BF_BOF": [],
-            "NG_DRI": [],
-            "H2_DRI": ["hard_coal"],
-            "EAF": ["hard_coal"],
-        }
         assert element.name in total_emissions, (
             f"Element {element.name} not found" "in total_emissions."
         )
-        conversion_factor = self._get_raw_conversion_factor(element)
-        ipcc_emission_factor = IPCCEmissionFactors(self.source_path)
-        feedstock_emissions = 0.0
-        for carrier, value in conversion_factor.items():
-            if carrier in carrier_exemption[element.name]:
-                continue
-            if carrier in ipcc_emission_factor.data:
-                carrier_carbon_intensity = ipcc_emission_factor.data[
-                    carrier
-                ]  # tons/MWh
-            else:
-                continue
-            feedstock_emissions += value * carrier_carbon_intensity * 1000
-
-        process_emissions = total_emissions[element.name] - feedstock_emissions
-        attr.set_data(
-            default_value=process_emissions,
-            unit="ton/tproduct",
-            source=SourceInformation(
-                description=(
-                    "The carbon intensity of steel production technologies is derived "
-                    "from Agora Industry (2021), 'Low-carbon technologies for the "
-                    "global steel transformation' with emission factors from "
-                    "the IPCC emission factors dataset."
-                ),
-                metadata=self.metadata,
-            ),
-        )
-        return attr
+        return total_emissions[element.name]

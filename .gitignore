@@ -4,7 +4,6 @@ data/models.yaml
 models*.yaml
 tests/end_to_end/outputs
 docs/files/generated/
-CLAUDE.md
 *.ipynb
 *.feather
 test.py

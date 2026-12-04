@@ -6,6 +6,9 @@ from zen_europe.datasets.dataset_collections.dri_plants import DRIPlants
 from zen_europe.datasets.dataset_collections.industrial_waste_heat import (
     IndustrialWasteHeat,
 )
+from zen_europe.datasets.dataset_collections.steel_process_emissions import (
+    SteelProcessEmissions,
+)
 from zen_europe.datasets.dataset_collections.technology_diffusion import (
     TechnologyDiffusion,
 )
@@ -102,8 +105,9 @@ class H2_DRI(ConversionTechnology):
         Returns:
             Attribute: An Attribute object containing the carbon intensity data.
         """
-        agora_dataset = AgoraIndustrySteel(source_path=self.source_path)
-        return agora_dataset.get_carbon_intensity_technology(self)
+        return SteelProcessEmissions(
+            source_path=self.source_path
+        ).get_carbon_intensity_technology(self)
 
     def _set_capex_specific_conversion(self) -> Attribute:
         """
