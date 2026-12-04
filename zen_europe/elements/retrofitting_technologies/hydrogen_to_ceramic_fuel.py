@@ -28,7 +28,6 @@ class HydrogenToCeramicFuel(RetrofittingTechnology):
     base_technology_name: str = "ceramic_production"
     sector: ClassVar[str] = "ceramic"
     fuel: ClassVar[str] = "hydrogen"
-    # technology the diffusion rate is taken from
 
     def __init__(self, model: Model, power_unit: str = "MW"):
         super().__init__(model=model, power_unit=power_unit)
@@ -84,7 +83,7 @@ class HydrogenToCeramicFuel(RetrofittingTechnology):
         ).get_retrofit_flow_coupling_factor_switchable(self)
 
     def _set_max_diffusion_rate(self) -> Attribute:
-        """Max diffusion rate of hydrogen_to_cement_fuel."""
+        """The regressed rate of the thermal plants."""
         if not self.settings.investment.use_diffusion_rates:
             return self.max_diffusion_rate
         return TechnologyDiffusion(

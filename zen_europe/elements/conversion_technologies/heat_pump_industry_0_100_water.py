@@ -29,7 +29,6 @@ class HeatPumpIndustry0100Water(ConversionTechnology):
     heat_source: ClassVar[str] = "water"
     # DEA technology the costs, lifetime and construction time are taken from
     cost_proxy: ClassVar[str] = "heat_pump_industry_125"
-    # technology the diffusion rate is taken from
 
     def __init__(self, model: Model, power_unit: str = "MW"):
         super().__init__(model=model, power_unit=power_unit)
@@ -111,7 +110,7 @@ class HeatPumpIndustry0100Water(ConversionTechnology):
         ).get_capacity_addition_unbounded_heat_pump(self)
 
     def _set_max_diffusion_rate(self) -> Attribute:
-        """Max diffusion rate of the district heating heat pump."""
+        """The regressed rate of the thermal plants."""
         if not self.settings.investment.use_diffusion_rates:
             return self.max_diffusion_rate
         return TechnologyDiffusion(

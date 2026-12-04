@@ -153,7 +153,7 @@ class CeramicPostComb(RetrofittingTechnology):
         )
 
     def _set_max_diffusion_rate(self) -> Attribute:
-        """Max diffusion rate of cement_post_comb."""
+        """The regressed rate of the thermal plants."""
         if not self.settings.investment.use_diffusion_rates:
             return self.max_diffusion_rate
         return TechnologyDiffusion(

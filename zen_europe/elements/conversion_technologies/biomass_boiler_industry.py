@@ -28,7 +28,6 @@ class BiomassBoilerIndustry(ConversionTechnology):
 
     name: str = "biomass_boiler_industry"
     fuel: ClassVar[str] = "biomass"
-    # technology the diffusion rate is taken from
 
     def __init__(self, model: Model, power_unit: str = "MW"):
         super().__init__(model=model, power_unit=power_unit)
@@ -118,7 +117,7 @@ class BiomassBoilerIndustry(ConversionTechnology):
         ).get_capacity_existing_boiler(self)
 
     def _set_max_diffusion_rate(self) -> Attribute:
-        """Max diffusion rate of the district heating boiler."""
+        """The regressed rate of the thermal plants."""
         if not self.settings.investment.use_diffusion_rates:
             return self.max_diffusion_rate
         return TechnologyDiffusion(
