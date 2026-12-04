@@ -80,12 +80,12 @@ class ElectricityToGlassFuel(RetrofittingTechnology):
         return Aidres(self.source_path).get_capex_specific_conversion_glass_fuel(self)
 
     def _set_capacity_existing(self) -> Attribute:
-        """Today's all-electric glass furnaces."""
+        """Today's electric and hybrid glass furnaces."""
         if not self.settings.investment.use_existing_capacities:
             return self.capacity_existing
         return IndustryHeatSupply(
             self.settings, self.source_path
-        ).get_capacity_existing_electric_kiln_fuel(self)
+        ).get_capacity_existing_low_carbon_kiln_fuel(self)
 
     def _set_max_diffusion_rate(self) -> Attribute:
         """Max diffusion rate of hydrogen_to_cement_fuel."""
