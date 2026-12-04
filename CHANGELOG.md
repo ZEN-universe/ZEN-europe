@@ -3,6 +3,19 @@
 This file gets automatically updated in ZEN-europe's continuous integration 
 procedures. Do not edit the file manually.
 
+## [v2.8.0] - 2026-12-04 
+
+### Maintenance Tasks 🧹
+- Sort imports in electrolysis.py and format industry_heat_supply.py with black. [[🔀 PR #100](https://github.com/ZEN-universe/ZEN-europe/pull/100) @jacob-mannhardt]
+
+### Data Changes 📊
+- Add the direct reduction plants under construction as existing capacity of NG-DRI and H2-DRI. NG-DRI covers thyssenkrupp Duisburg and SALCOS stage 1 converted to steel via Duisburg's hot metal per DRI, and H2-DRI covers Stegra in Boden at 2.5 Mt steel per year from 2028. [[🔀 PR #100](https://github.com/ZEN-universe/ZEN-europe/pull/100) @jacob-mannhardt]
+- Add Kassø as existing capacity of methanol from hydrogen, from European Energy. [[🔀 PR #100](https://github.com/ZEN-universe/ZEN-europe/pull/100) @jacob-mannhardt]
+- Count only operational, under-construction and FID DAC projects as existing capacity. Projects at earlier stages no longer count. [[🔀 PR #100](https://github.com/ZEN-universe/ZEN-europe/pull/100) @jacob-mannhardt]
+- Take the electrolysis capacity from the Clean Hydrogen Monitor 2026 in its own dataset collection, ElectrolysisCapacity. [[🔀 PR #100](https://github.com/ZEN-universe/ZEN-europe/pull/100) @jacob-mannhardt]
+- Add the ammonia and hydrogen ships in operation or under construction as existing capacity of ammonia_ICE_ship and hydrogen_FC_ship. [[🔀 PR #100](https://github.com/ZEN-universe/ZEN-europe/pull/100) @jacob-mannhardt]
+- Add the all-electric, hybrid and hydrogen glass furnaces as existing capacity of electricity_to_glass_fuel and hydrogen_to_glass_fuel. Electric and hybrid furnaces (hybrids at capacity times electricity share) come from FEVE 2024 and trade press, the hydrogen furnace from the Ardagh Limmared electrolyser output, and all are taken off the natural gas furnaces. [[🔀 PR #100](https://github.com/ZEN-universe/ZEN-europe/pull/100) @jacob-mannhardt]
+
 ## [v2.7.0] - 2026-12-04 
 
 ### New Features ✨
