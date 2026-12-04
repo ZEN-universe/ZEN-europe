@@ -3,6 +3,22 @@
 This file gets automatically updated in ZEN-europe's continuous integration 
 procedures. Do not edit the file manually.
 
+## [v2.12.0] - 2026-12-04 
+
+### Documentation Changes 📝
+- Update the docstrings and comments of the diffusion setters to the regressed proxy groups. [[🔀 PR #108](https://github.com/ZEN-universe/ZEN-europe/pull/108) @jacob-mannhardt]
+
+### Maintenance Tasks 🧹
+- Reduce `TechnologyDiffusionMannhardt` to the citation of the method, and add the citation dataset `InnovationTypesMalhotra` for the mapping to the proxy groups. [[🔀 PR #108](https://github.com/ZEN-universe/ZEN-europe/pull/108) @jacob-mannhardt]
+- Add `ExistingCapacityPhotovoltaics.calculate_capacity_existing`, which returns the existing capacity without writing it to the element, so that the regression can read the photovoltaic capacities, as it does for hydro and onshore wind. [[🔀 PR #108](https://github.com/ZEN-universe/ZEN-europe/pull/108) @jacob-mannhardt]
+- Add unit tests for the knowledge, the expansion frontier and the regression on exact observations, and a source-scan test that every element with a diffusion limit passes a regressed group as proxy. [[🔀 PR #108](https://github.com/ZEN-universe/ZEN-europe/pull/108) @jacob-mannhardt]
+
+### Data Changes 📊
+- Regress the maximum diffusion rates from the existing capacities with the method of Mannhardt et al. (2024) in the new `TechnologyDiffusion` dataset collection. The historical additions of six groups (photovoltaics, wind_onshore, wind_offshore, thermal, BEV, ICE_petrol) are read from their existing capacities, the first 10 years of each group are skipped, and the rate of each group is fitted on the additions on its expansion frontier. [[🔀 PR #108](https://github.com/ZEN-universe/ZEN-europe/pull/108) @jacob-mannhardt]
+- Take the maximum diffusion rate of every diffusion-limited technology from one regressed group, which its element passes as `proxy_technology`. The group is chosen by the technology's category in the typology of Malhotra and Schmidt (2020), e.g. heating, industrial heat, CCS, hydrogen, e-fuels and steel technologies take the rate of the thermal plants. [[🔀 PR #108](https://github.com/ZEN-universe/ZEN-europe/pull/108) @jacob-mannhardt]
+- Regress the unbounded market share as one share common to all groups, chosen for the highest mean R^2 of the groups, instead of the fixed 2 %. The knowledge spillover rate is regressed as well, or infinite if `settings.investment.use_inf_spillover_rate` is set. [[🔀 PR #108](https://github.com/ZEN-universe/ZEN-europe/pull/108) @jacob-mannhardt]
+- Remove the diffusion limit of `waste_heat_integration_DH`. The feed-in is a heat exchanger and piping, a mature technology whose build-out is not limited by installation knowledge. [[🔀 PR #108](https://github.com/ZEN-universe/ZEN-europe/pull/108) @jacob-mannhardt]
+
 ## [v2.11.0] - 2026-12-04 
 
 ### Bug Fixes 🐛
