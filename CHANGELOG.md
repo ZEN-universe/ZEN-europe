@@ -3,6 +3,22 @@
 This file gets automatically updated in ZEN-europe's continuous integration 
 procedures. Do not edit the file manually.
 
+## [v2.11.0] - 2026-12-04 
+
+### Bug Fixes 🐛
+- Keep the whole fleet in the electricity-only plant if its CHP technology is not in the model. [[🔀 PR #106](https://github.com/ZEN-universe/ZEN-europe/pull/106) @jacob-mannhardt]
+
+### Maintenance Tasks 🧹
+- Keep the PowerPlantMatching CHP flag (`Set`) in the cache and rebuild the cache if it lacks it. [[🔀 PR #106](https://github.com/ZEN-universe/ZEN-europe/pull/106) @jacob-mannhardt]
+- Add unit tests for the split of the thermal fleet into CHP and electricity-only plants and for the CHP rows of the cost datasets. [[🔀 PR #106](https://github.com/ZEN-universe/ZEN-europe/pull/106) @jacob-mannhardt]
+
+### Data Changes 📊
+- Add the combined heat and power plants `hard_coal_CHP`, `lignite_CHP`, `natural_gas_CHP`, `oil_CHP`, `biomass_CHP` and `waste_CHP` to the district heating sector. Their conversion factors are the Eurostat fleet efficiencies of the main activity CHP plants, and their costs come from the CHP rows of DEA, DIW, LUW, EUREF and Potencia. [[🔀 PR #106](https://github.com/ZEN-universe/ZEN-europe/pull/106) @jacob-mannhardt]
+- Split the existing fleet of each fuel between the CHP technology and the electricity-only plant in the new `CombinedHeatAndPower` dataset collection. Eurostat sets how much of a fuel's fleet per node is CHP, from the electricity that comes with the Eurostat CHP heat production at the Europe-wide heat-to-electricity ratio, and the PowerPlantMatching CHP flag sets which plants, and so which years of construction, are CHP. [[🔀 PR #106](https://github.com/ZEN-universe/ZEN-europe/pull/106) @jacob-mannhardt]
+- Subtract the heat capacity of the CHP plants from the existing district heating boilers of the same fuel, since the CHP plants supply part of its district heat. [[🔀 PR #106](https://github.com/ZEN-universe/ZEN-europe/pull/106) @jacob-mannhardt]
+- Allow district heat to be exported without limit at a price of zero. Excess heat of the CHP plants is blown off, so that their electricity production is not limited by the district heat demand. [[🔀 PR #106](https://github.com/ZEN-universe/ZEN-europe/pull/106) @jacob-mannhardt]
+- Take the lifetime of each CHP technology from its electricity-only plant as a proxy, since both fleets are split from the same power plants. `LifetimeExpectation.get_lifetime` and `PowerPlantMatching.estimate_lifetime` take a `proxy_element_name`, so that the CHP lifetimes keep the metadata of the source they come from. [[🔀 PR #106](https://github.com/ZEN-universe/ZEN-europe/pull/106) @jacob-mannhardt]
+
 ## [v2.10.0] - 2026-12-04 
 
 ### Bug Fixes 🐛
