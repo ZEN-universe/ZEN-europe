@@ -47,6 +47,9 @@ class EuroCalliope(Dataset[pd.Series]):
         Note: The PV is roof-top PV, not ground-mounted PV.
         Ground-mounted PV is competing with wind onshore.
         Onshore wind is "wind_onshore_monopoly".
+        TODO currently only copying the data for NO and CH and assigning the same
+        values to utility and rooftop, but in the future this
+        should be replaced with more accurate data for NO and CH.
 
         """
         data: dict[tuple[str, str], float] = {}
