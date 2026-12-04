@@ -32,10 +32,7 @@ from zen_creator import (
 from zen_creator.utils.settings import Settings
 
 from zen_europe.utils.constants import Constants
-from zen_europe.utils.utils import (
-    account_for_decommissioned_capacity,
-    format_capacity_existing,
-)
+from zen_europe.utils.utils import format_capacity_existing
 
 # The capacity of a passenger car is the mileage it delivers per hour.
 _PASSENGER_CAPEX_UNIT = "Euro/(vkm/h)"
@@ -99,6 +96,12 @@ class ExistingVehicleCapacity(DatasetCollection):
     ) -> pd.Series:
         """Get the existing vehicle capacity for passenger vehicles.
 
+        The cars on the road are the fleet that UNECE reports, not the sum of
+        the new registrations: older cars and used imports are in the fleet
+        but not in the registrations. The registrations within the lifetime
+        give the years of construction, and they are matched to the fleet of
+        each technology and node.
+
         Args:
             element (ConversionTechnology): The conversion technology element for which
                 to get the existing vehicle capacity.
@@ -107,8 +110,71 @@ class ExistingVehicleCapacity(DatasetCollection):
             pd.Series: The existing vehicle capacity for passenger vehicles.
         """
         unece = cast(UNECE, self.data["unece"])
+        registrations = cast(pd.DataFrame, unece.get_registrations().loc[element.name])
+        fleet = cast(pd.DataFrame, unece.get_fleet().loc[element.name])
+        cars = self._match_vintages_to_fleet(
+            registrations=registrations,
+            fleet=fleet.iloc[:, -1],
+            lifetime=cast(float, element.lifetime.default_value),
+            reference_year=element.settings.time.reference_year,
+        )
+        return self._get_passenger_capacity(cars, element)
+
+    def get_registered_capacity_passenger(
+        self, element: ConversionTechnology
+    ) -> pd.Series:
+        """Get the capacity of the new passenger car registrations per year of
+        construction, i.e. the observed capacity additions, without matching
+        them to the fleet."""
+        unece = cast(UNECE, self.data["unece"])
+        cars = cast(pd.DataFrame, unece.get_registrations().loc[element.name])
+        return self._get_passenger_capacity(cars, element)
+
+    @staticmethod
+    def _match_vintages_to_fleet(
+        registrations: pd.DataFrame,
+        fleet: pd.Series,
+        lifetime: float,
+        reference_year: int,
+    ) -> pd.DataFrame:
+        """Match the vehicles registered within the lifetime to the fleet.
+
+        Only the years of construction that are still within their lifetime
+        in the reference year are kept. Where the fleet is larger than the
+        registrations in those years (older vehicles, used imports), the
+        difference is spread evenly over them; where it is smaller (vehicles
+        registered in the country but driven abroad), the registrations are
+        scaled down to the fleet.
+
+        Args:
+            registrations: The registrations per node, with the years of
+                construction as columns.
+            fleet: The fleet per node.
+            lifetime: The lifetime of the vehicle.
+            reference_year: The reference year of the model.
+
+        Returns:
+            The vehicles per node and year of construction, which add up to
+            the fleet of each node.
+        """
+        years = registrations.columns.astype(int)
+        on_the_road = (years + lifetime > reference_year) & (years < reference_year)
+        vintages = registrations.loc[:, on_the_road]
+        registered = vintages.sum(axis=1)
+        fleet = fleet.reindex(registered.index)
+        # where the fleet is unknown, the registrations are kept as they are
+        missing = (fleet - registered).clip(lower=0).fillna(0)
+        surplus = (fleet / registered).clip(upper=1).fillna(1)
+        vintages = vintages.mul(surplus, axis=0)
+        return vintages.add(missing / vintages.shape[1], axis=0)
+
+    def _get_passenger_capacity(
+        self, cars: pd.DataFrame, element: ConversionTechnology
+    ) -> pd.Series:
+        """Convert the passenger cars per node and year of construction to the
+        mileage per hour they deliver at the peak of the demand."""
+        unece = cast(UNECE, self.data["unece"])
         fleet = unece.get_total_fleet()
-        registrations = unece.get_registrations()
         passenger_transport_db = cast(PassengerMileageDemand, self.data["pass_demand"])
         passenger_mileage = element.model.carriers["passenger_mileage"]
         total_demand = passenger_transport_db._get_total_demand(
@@ -118,8 +184,7 @@ class ExistingVehicleCapacity(DatasetCollection):
         mvkm_per_h = (
             total_demand.sum() / fleet.iloc[:, -1].sum() / Constants.HOURS_PER_YEAR
         )
-        capacity_existing = registrations * mvkm_per_h
-        capacity_existing = cast(pd.DataFrame, capacity_existing.loc[element.name])
+        capacity_existing = cars * mvkm_per_h
         hourly_demand = cast(pd.DataFrame, passenger_mileage.demand.df)
         peak_demand_share = (
             hourly_demand / (total_demand / Constants.HOURS_PER_YEAR)
@@ -132,6 +197,17 @@ class ExistingVehicleCapacity(DatasetCollection):
     def get_existing_capacity_truck(self, element: ConversionTechnology) -> pd.Series:
         """Get the existing vehicle capacity for trucks.
 
+        The tonne kilometres per truck are taken per node, i.e. the truck
+        mileage demand of a node divided by its fleet of the modelled
+        drivetrains. The demand counts the haulage by the trucks registered
+        in a country, and that per truck differs strongly between countries,
+        so a common value for Europe would give some nodes far more and
+        others far less capacity than their demand. Only the existing
+        capacity uses it; the cost and the conversion factors of the trucks
+        are the same everywhere. As for the cars, the registrations within
+        the lifetime give the years of construction and are matched to the
+        fleet.
+
         Args:
             element (ConversionTechnology): The conversion technology element for which
                 to get the existing vehicle capacity.
@@ -140,36 +216,34 @@ class ExistingVehicleCapacity(DatasetCollection):
             pd.Series: The existing vehicle capacity for trucks.
         """
         unece = cast(UNECE, self.data["unece"])
-        fleet_by_tech = unece.get_truck_fleet()
-        fleet = unece.get_total_truck_fleet()
-        # a copy, since `get_truck_registrations` is cached and the column
-        # added below would otherwise accumulate on the cached frame
-        registrations = unece.get_truck_registrations().copy()
-        diff_fleet = (fleet_by_tech.iloc[:, -1] - registrations.sum(axis=1)).clip(
-            lower=0
+        fleet = unece.get_truck_fleet().iloc[:, -1]
+        registrations = cast(
+            pd.DataFrame, unece.get_truck_registrations().loc[element.name]
         )
-        registrations[cast(int, registrations.columns.min()) - 1] = diff_fleet
-        registrations = registrations.sort_index(axis=1)
+        trucks = self._match_vintages_to_fleet(
+            registrations=registrations,
+            fleet=cast(pd.Series, fleet.loc[element.name]),
+            lifetime=cast(float, element.lifetime.default_value),
+            reference_year=element.settings.time.reference_year,
+        )
 
         truck_transport_db = cast(TruckMileageDemand, self.data["truck_mileage"])
         truck_mileage = element.model.carriers["truck_mileage"]
         total_demand = truck_transport_db._get_total_demand(element=truck_mileage)
-        # mtkm/h
+        # mtkm/h per truck and node; the trucks of the drivetrains that are not
+        # modelled (petrol, gas) are left out, so the modelled ones carry the
+        # whole demand
+        modelled_fleet = fleet.groupby(level="node").sum()
         mtkm_per_h = (
-            total_demand.sum() / fleet.iloc[:, -1].sum() / Constants.HOURS_PER_YEAR
-        )
-        capacity_existing = registrations * mtkm_per_h
-        capacity_existing = cast(pd.DataFrame, capacity_existing.loc[element.name])
+            total_demand / modelled_fleet.reindex(total_demand.index)
+        ) / Constants.HOURS_PER_YEAR
+        capacity_existing = trucks.mul(mtkm_per_h, axis=0).dropna(how="all")
         peak_demand_share = truck_transport_db._get_peak_demand_share(
             element=truck_mileage
         )
         # adjust the existing capacity to account for the peak demand share
         capacity_existing = capacity_existing.mul(peak_demand_share, axis=0)
-        capacity_existing = account_for_decommissioned_capacity(
-            capacity_existing, element
-        )
-        data = format_capacity_existing(capacity_existing.stack())
-        return data
+        return format_capacity_existing(capacity_existing.stack())
 
     def get_existing_capacity_oil_conversion(
         self, element: ConversionTechnology

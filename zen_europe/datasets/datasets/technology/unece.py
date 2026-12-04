@@ -49,6 +49,7 @@ _LORRIES = {
     "registrations": "New lorries (vehicle wt over 3500 kg)",
     "fleet": "Lorries (vehicle wt over 3500 kg)",
 }
+_ROAD_TRACTORS = {"registrations": "New road tractors", "fleet": "Road tractors"}
 
 # Fuel types are reported both as aggregates ("Petrol") and as mutually
 # exclusive sub-categories ("Petrol (excluding hybrids)", "Hybrid
@@ -331,6 +332,19 @@ class UNECE(Dataset[dict[str, pd.DataFrame]]):
         return self._allocate_unassigned_vehicles(aggregated, total, hybrids_separate)
 
     @instance_cache
+    def get_fleet(self, hybrids_separate: bool = False) -> pd.DataFrame:
+        """Passenger car fleet per technology, node and year, with the cars
+        that the fuel-type breakdown does not account for allocated as for the
+        registrations.
+
+        Args:
+            hybrids_separate: Whether hybrids (HEV) and plug-in hybrids (PHEV)
+                are modelled as separate technologies.
+        """
+        aggregated, total = self.get_passenger_vehicles("fleet", hybrids_separate)
+        return self._allocate_unassigned_vehicles(aggregated, total, hybrids_separate)
+
+    @instance_cache
     def get_total_fleet(self, hybrids_separate: bool = False) -> pd.DataFrame:
         """Total passenger car fleet per node and year, excluding the
         drivetrains that are not modelled.
@@ -423,8 +437,15 @@ class UNECE(Dataset[dict[str, pd.DataFrame]]):
         return aggregated, total
 
     def get_trucks(self, table: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-        """Aggregate the heavy-duty trucks (lorries over 3500 kg) of one UNECE
-        table into the drivetrains modelled in zen_europe.
+        """Aggregate the heavy-duty trucks (lorries over 3500 kg and road
+        tractors) of one UNECE table into the drivetrains modelled in
+        zen_europe.
+
+        The road tractors pull the semi-trailers that carry most of the
+        long-haul freight, so without them the fleet of the countries with
+        much international haulage is far too small for their tonne
+        kilometres. They are only counted over the years the lorries are
+        reported for, since the tractors are reported from much earlier on.
 
         Args:
             table: Either 'registrations' or 'fleet'.
@@ -433,7 +454,27 @@ class UNECE(Dataset[dict[str, pd.DataFrame]]):
             A tuple of the trucks per technology and node, and of the reported
             total per node (both with the years as columns).
         """
-        data = cast(pd.DataFrame, self.get_raw_data(table).loc[_LORRIES[table]])
+        lorries = self._get_truck_category(
+            table, _LORRIES[table], _TRUCK_CORRECTIONS.get(table, {})
+        )
+        tractors = self._get_truck_category(table, _ROAD_TRACTORS[table], {})
+        years = lorries[0].columns
+        aggregated, total = (
+            lorry.add(tractor.reindex(columns=years), fill_value=0)
+            for lorry, tractor in zip(lorries, tractors, strict=True)
+        )
+        return aggregated.sort_index(), total.sort_index()
+
+    def _get_truck_category(
+        self,
+        table: str,
+        category: str,
+        corrections: dict[tuple[str, str, int], float],
+    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+        """Aggregate one vehicle category of one UNECE table into the truck
+        drivetrains, as the trucks per technology and node and the reported
+        total per node."""
+        data = cast(pd.DataFrame, self.get_raw_data(table).loc[category])
         data = data.loc[:, data.notna().any(axis=0)]
 
         total = cast(pd.DataFrame, data.loc[_TOTAL])
@@ -453,15 +494,11 @@ class UNECE(Dataset[dict[str, pd.DataFrame]]):
         total.index.name = "node"
 
         # correct the outlier in the UK electric-truck registrations in 2016
-        for (technology, node, year), value in _TRUCK_CORRECTIONS.get(
-            table, {}
-        ).items():
+        for (technology, node, year), value in corrections.items():
             if (technology, node) in aggregated.index and year in aggregated:
                 aggregated.loc[(technology, node), year] = value
 
-        aggregated = aggregated.bfill(axis=1)
-        total = total.bfill(axis=1)
-        return aggregated.sort_index(), total.sort_index()
+        return aggregated.bfill(axis=1), total.bfill(axis=1)
 
     # -------- helpers ------------------
 
