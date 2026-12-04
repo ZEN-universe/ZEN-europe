@@ -3,6 +3,20 @@
 This file gets automatically updated in ZEN-europe's continuous integration 
 procedures. Do not edit the file manually.
 
+## [v2.7.0] - 2026-12-04 
+
+### New Features ✨
+- Add `ExistingVehicleCapacity.get_registered_capacity_passenger`, which returns the capacity of the new passenger car registrations per year of construction without matching them to the fleet, i.e. the observed capacity additions. It is not used by the default dataset yet and is meant for the technology diffusion. [[🔀 PR #97](https://github.com/ZEN-universe/ZEN-europe/pull/97) @jacob-mannhardt]
+
+### Maintenance Tasks 🧹
+- Add unit tests for matching the vintages to the fleet and for combining the lorries and road tractors. [[🔀 PR #97](https://github.com/ZEN-universe/ZEN-europe/pull/97) @jacob-mannhardt]
+
+### Data Changes 📊
+- Match the years of construction of the existing passenger cars to the UNECE fleet. The new registrations within the lifetime give the years of construction, and their total is matched to the fleet of each technology and node: a larger fleet (older cars, used imports) is spread evenly over these years, a smaller one (cars registered in the country but driven abroad) scales them down, and where the fleet is unknown the registrations are kept. [[🔀 PR #97](https://github.com/ZEN-universe/ZEN-europe/pull/97) @jacob-mannhardt]
+- Add the UNECE road tractors to the heavy-duty trucks (lorries over 3.5 t). The road tractors pull the semi-trailers that carry most of the long-haul freight, so without them the fleet of countries with much international haulage is far too small for their tonne kilometres; they are counted only over the years the lorries are reported for (2013 onwards). [[🔀 PR #97](https://github.com/ZEN-universe/ZEN-europe/pull/97) @jacob-mannhardt]
+- Take the tonne kilometres per truck per node for the existing truck capacity, as the truck mileage demand of a node divided by its fleet of the modelled drivetrains. The haulage per truck differs strongly between countries, so one value for Europe gave some nodes far more and others far less capacity than their demand; costs, conversion factors and the other attributes of the trucks stay the same everywhere. [[🔀 PR #97](https://github.com/ZEN-universe/ZEN-europe/pull/97) @jacob-mannhardt]
+- Match the years of construction of the existing trucks to the fleet as for the cars, which replaces `account_for_decommissioned_capacity`. The previous approach rescaled to the larger of the fleet and the sum of all registrations and overshot in some nodes (SK 2.36 times its peak). [[🔀 PR #97](https://github.com/ZEN-universe/ZEN-europe/pull/97) @jacob-mannhardt]
+
 ## [v2.6.0] - 2026-12-03 
 
 ### Data Changes 📊
