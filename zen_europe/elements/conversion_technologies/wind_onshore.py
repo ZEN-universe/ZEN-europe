@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from zen_europe.datasets.dataset_collections.existing_capacity_wind_onshore import (
+    ExistingCapacityWindOnshore,
+)
 from zen_europe.datasets.dataset_collections.lifetime_expectation import (
     LifetimeExpectation,
 )
@@ -13,9 +16,6 @@ from zen_europe.datasets.dataset_collections.technology_cost_database import (
 )
 from zen_europe.datasets.datasets.technology.pan_european_climate_database import (
     PanEuropeanClimateDatabase,
-)
-from zen_europe.datasets.datasets.technology.powerplantmatching import (
-    PowerPlantMatching,
 )
 from zen_europe.datasets.datasets.technology.technology_diffusion_mannhardt import (
     TechnologyDiffusionMannhardt,
@@ -158,8 +158,8 @@ class WindOnshore(ConversionTechnology):
             Attribute: An Attribute object containing the existing capacity data.
         """
         if self.settings.investment.use_existing_capacities:
-            powerplantmatching = PowerPlantMatching(source_path=self.source_path)
-            return powerplantmatching.get_capacity_existing(self)
+            wind = ExistingCapacityWindOnshore(source_path=self.source_path)
+            return wind.get_capacity_existing(self)
         else:
             attr = self.capacity_existing
             attr.set_data(
