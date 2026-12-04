@@ -3,6 +3,22 @@
 This file gets automatically updated in ZEN-europe's continuous integration 
 procedures. Do not edit the file manually.
 
+## [v2.12.1] - 2026-12-04 
+
+### Bug Fixes 🐛
+- Cite the IPCC emission factors, the DEA technology catalogue and the ECB inflation in `sources.md` where they were used without citation. The steel carbon intensities now cite IPCC, the existing pyrolysis capacity cites DEA, and every technology cost from the cost database cites the ECB inflation that converts it to the price year. [[🔀 PR #110](https://github.com/ZEN-universe/ZEN-europe/pull/110) @jacob-mannhardt]
+
+### Documentation Changes 📝
+- Add `AGENTS.md` with the rules for coding agents. It covers elements, values and their sources, datasets and collections, settings, code style, the checks before handing over, and git and pull requests, and points to the developer guide for the how-to. [[🔀 PR #110](https://github.com/ZEN-universe/ZEN-europe/pull/110) @jacob-mannhardt]
+- Add the rules on group classes, global settings of new technologies, dataset imports, collection sources, unsourced constants and the `Constants` class to the developer guide. These were followed in practice but not written down. [[🔀 PR #110](https://github.com/ZEN-universe/ZEN-europe/pull/110) @jacob-mannhardt]
+
+### Maintenance Tasks 🧹
+- Track a `CLAUDE.md` that imports `AGENTS.md`, so that Claude Code reads the same rules, and remove it from `.gitignore`. [[🔀 PR #110](https://github.com/ZEN-universe/ZEN-europe/pull/110) @jacob-mannhardt]
+- Move the process CO2 of the steel routes from `AgoraIndustrySteel` into the new collection `SteelProcessEmissions`. `AgoraIndustrySteel` imported `IPCCEmissionFactors`; it now only exposes its own total emissions and energy inputs, and the collection subtracts the fuel emissions with the IPCC factors. [[🔀 PR #110](https://github.com/ZEN-universe/ZEN-europe/pull/110) @jacob-mannhardt]
+- Move the existing pyrolysis capacity from `BiocharMarketReport` into the new collection `ExistingCapacityPyrolysis`. `BiocharMarketReport` imported `DEA`; it now only returns the biochar capacity, and the collection converts it to oil output with the DEA ratio. [[🔀 PR #110](https://github.com/ZEN-universe/ZEN-europe/pull/110) @jacob-mannhardt]
+- Construct every source of a collection in `_get_data()`: `ECBInflation` in `TechnologyCostDatabase`, `Edges` in `TransportTechnologiesCosts`, `HeatDemand` in `IndustryHeatSupply`, and the plant-level hydro collection in `HydropowerExistingCapacities` (only when `use_plant_level_hydro_capacity` is set). [[🔀 PR #110](https://github.com/ZEN-universe/ZEN-europe/pull/110) @jacob-mannhardt]
+- Add unit tests that no dataset imports another dataset class (except the ECB conversion), that collections construct their sources only in `_get_data()`, and for the values of the two new collections. [[🔀 PR #110](https://github.com/ZEN-universe/ZEN-europe/pull/110) @jacob-mannhardt]
+
 ## [v2.12.0] - 2026-12-04 
 
 ### Documentation Changes 📝
