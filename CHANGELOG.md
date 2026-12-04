@@ -3,6 +3,17 @@
 This file gets automatically updated in ZEN-europe's continuous integration 
 procedures. Do not edit the file manually.
 
+## [v2.9.0] - 2026-12-04 
+
+### New Features ✨
+- Add the `ExistingCapacityWindOnshore` dataset collection and the `WindEuropeStatistics` dataset, which reads the WindEurope PDF reports with pdfplumber. The downloaded PDFs and the derived installations CSV are cached and registered in `CACHE_PROVIDERS` with the new `overwrite_windeurope` flag. [[🔀 PR #102](https://github.com/ZEN-universe/ZEN-europe/pull/102) @jacob-mannhardt]
+
+### Maintenance Tasks 🧹
+- Add pdfplumber as a dependency and a unit test for the onshore wind existing capacity. [[🔀 PR #102](https://github.com/ZEN-universe/ZEN-europe/pull/102) @jacob-mannhardt]
+
+### Data Changes 📊
+- Take the onshore wind vintages from the WindEurope annual statistics. For the years covered by WindEurope, the capacity built per year is WindEurope's new onshore installations, and the PowerPlantMatching capacity built before is scaled per node so that the cumulative capacity at the end of the last WindEurope year matches WindEurope's cumulative onshore capacity. [[🔀 PR #102](https://github.com/ZEN-universe/ZEN-europe/pull/102) @jacob-mannhardt]
+
 ## [v2.8.0] - 2026-12-04 
 
 ### Maintenance Tasks 🧹
