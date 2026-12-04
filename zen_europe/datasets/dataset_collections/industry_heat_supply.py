@@ -122,6 +122,7 @@ class IndustryHeatSupply(DatasetCollection):
             "stark2025": Stark2025(self.source_path),
             "bever2024": Bever2024(self.source_path),
             "glass_furnaces": GlassFurnaces(self.source_path),
+            "heat_demand": HeatDemand(self.settings, self.source_path),
         }
 
     # ---------- boilers ----------
@@ -499,7 +500,7 @@ class IndustryHeatSupply(DatasetCollection):
     ) -> float:
         """Today's DH heat pump fleet (GW), also when existing capacities are not
         used, so that the seed does not depend on that setting."""
-        heat_demand = HeatDemand(self.settings, cast(Path, self.source_path))
+        heat_demand = cast(HeatDemand, self.data["heat_demand"])
         fleet = heat_demand.calculate_capacity_existing(heat_pump_dh, is_dh=True)
         return float(fleet.sum())
 

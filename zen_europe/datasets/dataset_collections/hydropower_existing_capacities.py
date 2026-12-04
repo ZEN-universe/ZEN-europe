@@ -64,7 +64,7 @@ class HydropowerExistingCapacities(DatasetCollection):
         self.settings = settings
         super().__init__(source_path=source_path)
 
-    def _get_data(self) -> dict[str, Dataset[Any]]:
+    def _get_data(self) -> dict[str, Dataset[Any] | DatasetCollection]:
         """Load the capacity and climate datasets.
 
         Returns:
@@ -76,13 +76,18 @@ class HydropowerExistingCapacities(DatasetCollection):
         """
         if self.source_path is None:
             raise ValueError("source_path must be set to load the dataset collection.")
-        return {
+        data: dict[str, Dataset[Any] | DatasetCollection] = {
             "pecd_hydro_capacities": PECDHydroCapacities(self.source_path),
             "pan_european_climate_database": PanEuropeanClimateDatabase(
                 settings=self.settings,
                 source_path=self.source_path,
             ),
         }
+        if self.settings.data_source.use_plant_level_hydro_capacity:
+            data["hydro_capacity_plant_level"] = HydroExistingCapacityPlantLevel(
+                source_path=self.source_path
+            )
+        return data
 
     def get_capacity_existing(self, element: Technology) -> Attribute:
         """Get existing power capacity from the legacy PECD database.
@@ -115,7 +120,10 @@ class HydropowerExistingCapacities(DatasetCollection):
                 (GWh).
         """
         if self.settings.data_source.use_plant_level_hydro_capacity:
-            plant_level = HydroExistingCapacityPlantLevel(source_path=self.source_path)
+            plant_level = cast(
+                HydroExistingCapacityPlantLevel,
+                self.data["hydro_capacity_plant_level"],
+            )
             return plant_level.calculate_capacity_existing(element, power)
         capacities = cast(PECDHydroCapacities, self.data["pecd_hydro_capacities"])
         return capacities.calculate_capacity_existing(element, power)

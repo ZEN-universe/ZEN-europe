@@ -78,7 +78,7 @@ class TransportTechnologiesCosts(DatasetCollection):
         self.set_nodes = set_nodes
         super().__init__(source_path=source_path)
 
-    def _get_data(self) -> Dict[str, Dataset[Any]]:
+    def _get_data(self) -> Dict[str, Dataset[Any] | DatasetCollection]:
         """Load all available data sources."""
 
         if self.source_path is None:
@@ -96,6 +96,7 @@ class TransportTechnologiesCosts(DatasetCollection):
             "methanol_pipelines_galimova": MethanolPipelinesGalimova(
                 source_path=self.source_path
             ),
+            "edges": Edges(source_path=self.source_path),
         }
 
     # -------- outward-facing accessors ------------------
@@ -262,7 +263,7 @@ class TransportTechnologiesCosts(DatasetCollection):
 
     def _get_offshore_edges(self, technology: TransportTechnology) -> pd.Index:
         """Get the edges of the model that cross the sea."""
-        edges = Edges(source_path=self.source_path)
+        edges = cast(Edges, self.data["edges"])
         return edges.get_edges_offshore(technology, self.set_nodes)
 
     @staticmethod
