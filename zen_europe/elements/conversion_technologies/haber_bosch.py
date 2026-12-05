@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from zen_europe.datasets.dataset_collections.technology_cost_database import (
     TechnologyCostDatabase,
 )
-from zen_europe.datasets.datasets.carrier.ifa import IFA
+from zen_europe.datasets.datasets.carrier.usgs import USGSAmmoniaProduction
 from zen_europe.datasets.datasets.financial.dea import DEA
 
 if TYPE_CHECKING:
@@ -147,7 +147,7 @@ class HaberBosch(ConversionTechnology):
             Attribute: An Attribute object containing the existing capacity data.
         """
         if self.settings.investment.use_existing_capacities:
-            ifa_dataset = IFA(source_path=self.source_path)
-            return ifa_dataset.get_capacity_existing(self)
+            usgs = USGSAmmoniaProduction(source_path=self.source_path)
+            return usgs.get_capacity_existing(self)
         else:
             return self.capacity_existing

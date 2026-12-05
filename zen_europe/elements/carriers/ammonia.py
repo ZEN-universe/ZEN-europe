@@ -7,7 +7,7 @@ if TYPE_CHECKING:
 from zen_creator.elements import Carrier
 from zen_creator.utils.attribute import Attribute
 
-from zen_europe.datasets.datasets.carrier.ifa import IFA
+from zen_europe.datasets.datasets.carrier.usgs import USGSAmmoniaProduction
 from zen_europe.utils.demand_sensitivity import demand_sensitivity_scenarios
 
 
@@ -29,8 +29,8 @@ class Ammonia(Carrier):
         Return the demand of ammonia.
 
         """
-        ifa = IFA(source_path=self.source_path)
-        attr = ifa.get_demand(element=self)
+        usgs = USGSAmmoniaProduction(source_path=self.source_path)
+        attr = usgs.get_demand(element=self)
         if self.settings.scenario.sensitivity_demand:
             attr.add_scenarios(demand_sensitivity_scenarios(self.name))
         return attr

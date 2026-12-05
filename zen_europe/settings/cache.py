@@ -21,6 +21,7 @@ class CacheSettings(SettingsCategory):
     overwrite_global_carbon_budget: bool = False
     overwrite_desnz_ghg_inventory: bool = False
     overwrite_worldbank_population: bool = False
+    overwrite_usgs_ammonia_production: bool = False
     overwrite_ecb: bool = False
     overwrite_jrc_idees: bool = False
     overwrite_unece: bool = False
@@ -111,6 +112,11 @@ CACHE_PROVIDERS = (
             "02-carrier/industry/jrc_idees/industry_*.feather",
             "02-carrier/transport/jrc_idees/passenger_car_vehicle_km.feather",
         ),
+    ),
+    CacheProvider(
+        "usgs_ammonia_production",
+        CacheArtifactKind.DOWNLOADED_SOURCE,
+        ("02-carrier/industry/usgs/*.xlsx",),
     ),
     CacheProvider(
         "unece",
