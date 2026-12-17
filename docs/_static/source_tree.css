@@ -1,0 +1,498 @@
+/* Source tree page, see source_tree.js. Colours of text and surfaces come from the
+   Furo theme, so the page follows its light and dark mode. */
+
+/* the page needs the width: let the content fill the main area, drop the empty
+   table of contents on the right */
+.content:has(.source-graph) {
+    width: auto;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.main:has(.source-graph) .toc-drawer {
+    display: none;
+}
+
+.source-graph {
+    --sg-border: var(--color-background-border, #ddd);
+    --sg-muted: var(--color-foreground-muted, #777);
+    --sg-hover: var(--color-background-hover, #f2f2f2);
+    --sg-surface: var(--color-background-secondary, #f8f9fb);
+    --sg-page: var(--color-background-primary, #fff);
+    --sg-text: var(--color-foreground-primary, #222);
+    --sg-accent: var(--color-brand-primary, #215caf);
+    --kind-element: #215caf;
+    --kind-attribute: #b7352d;
+    --kind-collection: #007894;
+    --kind-dataset: #627313;
+    --kind-function: #6f6f6f;
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    grid-template-rows: auto auto 36rem auto;
+    grid-template-areas:
+        "toolbar toolbar"
+        "legend legend"
+        "sidebar canvas"
+        "details details";
+    gap: 0.5rem;
+    margin: 1rem 0;
+    font-size: 0.85rem;
+}
+
+.source-graph--fullscreen {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    margin: 0;
+    padding: 0.8rem;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    background: var(--sg-page);
+}
+
+.source-graph--fullscreen .source-graph__details {
+    max-height: 13rem;
+}
+
+.source-graph button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+/* ----- toolbar and legend ----- */
+
+.source-graph__toolbar {
+    grid-area: toolbar;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.source-graph__button,
+.source-graph__search,
+.source-graph__sector,
+.source-graph__tab {
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--sg-border) !important;
+    border-radius: 0.3rem;
+    background: var(--sg-surface) !important;
+    color: inherit;
+    font: inherit;
+}
+
+.source-graph__toolbar .source-graph__button:last-child {
+    margin-left: auto;
+}
+
+.source-graph__legend {
+    grid-area: legend;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    color: var(--sg-muted);
+    font-size: 0.78rem;
+}
+
+.source-graph__legend-item {
+    display: inline-flex;
+    gap: 0.35rem;
+    align-items: center;
+}
+
+.source-graph__swatch {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 0.2rem;
+    background: var(--kind);
+}
+
+.kind-element { --kind: var(--kind-element); }
+.kind-attribute { --kind: var(--kind-attribute); }
+.kind-collection { --kind: var(--kind-collection); }
+.kind-dataset { --kind: var(--kind-dataset); }
+.kind-function { --kind: var(--kind-function); }
+
+.source-graph__line {
+    display: inline-block;
+    width: 1.6rem;
+    border-top: 2px solid var(--sg-muted);
+}
+
+.source-graph__line.state-possibly {
+    border-top-style: dashed;
+}
+
+.source-graph__line.state-load {
+    border-top-width: 1px;
+    opacity: 0.6;
+}
+
+.source-graph__if {
+    padding: 0 0.3rem;
+    border-radius: 0.5rem;
+    background: #c98a00;
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+/* ----- sidebar ----- */
+
+.source-graph__sidebar {
+    grid-area: sidebar;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-height: 0;
+}
+
+.source-graph__tabs {
+    display: flex;
+    gap: 0.3rem;
+}
+
+.source-graph__tab {
+    flex: 1 1 0;
+}
+
+.source-graph__tab.is-active {
+    border-color: var(--sg-accent) !important;
+    color: var(--sg-accent);
+    font-weight: 600;
+}
+
+.source-graph__list {
+    flex: 1 1 0;
+    min-height: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow-y: auto;
+    list-style: none;
+    border: 1px solid var(--sg-border);
+    border-radius: 0.3rem;
+}
+
+.source-graph__list li {
+    margin: 0 !important;
+}
+
+.source-graph__group {
+    position: sticky;
+    top: 0;
+    padding: 0.3rem 0.6rem 0.15rem;
+    background: var(--sg-page);
+    color: var(--sg-muted);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.source-graph__empty {
+    padding: 0.5rem 0.6rem;
+    color: var(--sg-muted);
+}
+
+.source-graph__entry {
+    display: flex;
+    gap: 0.45rem;
+    align-items: flex-start;
+    width: 100%;
+    padding: 0.25rem 0.6rem !important;
+    text-align: left;
+}
+
+.source-graph__entry .source-graph__swatch {
+    margin-top: 0.2rem;
+}
+
+.source-graph__entry:hover {
+    background: var(--sg-hover) !important;
+}
+
+.source-graph__entry.is-shown {
+    font-weight: 600;
+}
+
+.source-graph__entry-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.source-graph__meta {
+    color: var(--sg-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+/* ----- canvas ----- */
+
+.source-graph__canvas {
+    grid-area: canvas;
+    position: relative;
+    min-height: 0;
+    border: 1px solid var(--sg-border);
+    border-radius: 0.3rem;
+    background: var(--sg-page);
+    overflow: hidden;
+}
+
+.source-graph__svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.source-graph__svg:active {
+    cursor: grabbing;
+}
+
+.source-graph__hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    color: var(--sg-muted);
+    text-align: center;
+    pointer-events: none;
+}
+
+.source-graph__hint[hidden] {
+    display: none;
+}
+
+.source-graph__node {
+    cursor: pointer;
+}
+
+/* the kind shows in the outline and a faint tint of the fill */
+.source-graph__box {
+    fill: var(--sg-page);
+    fill: color-mix(in srgb, var(--kind) 6%, var(--sg-page));
+    stroke: var(--kind);
+    stroke-width: 1.2;
+}
+
+.source-graph__node:hover .source-graph__box {
+    fill: color-mix(in srgb, var(--kind) 12%, var(--sg-page));
+}
+
+.source-graph__node.is-selected .source-graph__box {
+    stroke-width: 2.2;
+}
+
+.source-graph__label {
+    fill: var(--sg-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.source-graph__node-meta {
+    fill: var(--sg-muted);
+    font-size: 11px;
+}
+
+/* the buttons on the sides of a node: ‹ what uses it, › what it uses */
+.source-graph__pill rect {
+    fill: var(--sg-page);
+    stroke: var(--kind);
+    stroke-width: 1.2;
+}
+
+.source-graph__pill text {
+    fill: var(--kind);
+    font-size: 15px;
+    font-weight: 700;
+    text-anchor: middle;
+}
+
+.source-graph__pill:hover rect {
+    fill: var(--sg-hover);
+}
+
+.source-graph__pill.is-open rect {
+    fill: var(--kind);
+}
+
+.source-graph__pill.is-open text {
+    fill: #fff;
+}
+
+.source-graph__remove {
+    opacity: 0;
+    transition: opacity 0.1s;
+}
+
+.source-graph__node:hover .source-graph__remove,
+.source-graph__node.is-selected .source-graph__remove {
+    opacity: 1;
+}
+
+.source-graph__remove circle {
+    fill: var(--sg-page);
+    stroke: var(--sg-muted);
+}
+
+.source-graph__remove path {
+    stroke: var(--sg-text);
+    stroke-width: 1.5;
+}
+
+.source-graph__remove:hover circle {
+    fill: #b7352d;
+    stroke: #b7352d;
+}
+
+.source-graph__remove:hover path {
+    stroke: #fff;
+}
+
+.source-graph__node.is-dim,
+.source-graph__edge.is-dim {
+    opacity: 0.25;
+}
+
+.source-graph__edge path {
+    fill: none;
+    stroke: var(--sg-muted);
+    stroke-width: 1.4;
+}
+
+.source-graph__edge .source-graph__hit {
+    stroke: transparent;
+    stroke-width: 10;
+}
+
+.source-graph__edge.is-lit path:not(.source-graph__hit) {
+    stroke: var(--sg-text);
+    stroke-width: 1.8;
+}
+
+.source-graph__edge.state-possibly path:not(.source-graph__hit) {
+    stroke-dasharray: 6 4;
+}
+
+.source-graph__edge.state-load path:not(.source-graph__hit) {
+    stroke-width: 1;
+    opacity: 0.6;
+}
+
+#source-graph-arrow path {
+    fill: var(--sg-muted);
+}
+
+.source-graph__cond rect {
+    fill: #c98a00;
+}
+
+.source-graph__cond text {
+    fill: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    text-anchor: middle;
+}
+
+/* ----- details ----- */
+
+.source-graph__details {
+    grid-area: details;
+    max-height: 20rem;
+    padding: 0.6rem 0.8rem;
+    overflow-y: auto;
+    border: 1px solid var(--sg-border);
+    border-radius: 0.3rem;
+    background: var(--sg-surface);
+}
+
+.source-graph__details h3 {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    margin: 0 0 0.4rem;
+    font-size: 1rem;
+}
+
+.source-graph__details p {
+    margin: 0 0 0.5rem;
+}
+
+.source-graph__code {
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+.source-graph__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0 0 0.5rem;
+}
+
+.source-graph__actions .source-graph__button {
+    font-size: 0.8rem;
+}
+
+.source-graph__actions .source-graph__button.is-open {
+    border-color: var(--sg-accent) !important;
+    color: var(--sg-accent);
+    font-weight: 600;
+}
+
+.source-graph__remove-button {
+    margin-left: auto;
+}
+
+.source-graph__field {
+    display: grid;
+    grid-template-columns: 8rem 1fr;
+    gap: 0.5rem;
+    padding: 0.15rem 0;
+}
+
+.source-graph__field-name {
+    color: var(--sg-muted);
+}
+
+.source-graph__files {
+    margin: 0 !important;
+    padding-left: 1rem !important;
+}
+
+/* wide enough for most attribute names; longer ones wrap instead of running
+   into the next column */
+.source-graph__usedby ul {
+    columns: 24rem;
+    column-gap: 2rem;
+    margin: 0.3rem 0 0 !important;
+    padding-left: 1rem !important;
+}
+
+.source-graph__usedby li {
+    break-inside: avoid;
+}
+
+.source-graph__jump {
+    max-width: 100%;
+    padding: 0 !important;
+    color: var(--sg-accent) !important;
+    font-family: var(--font-stack--monospace, monospace) !important;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.source-graph__jump.is-possibly {
+    font-style: italic;
+}
