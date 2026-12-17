@@ -191,6 +191,13 @@ collections, so the citations of all sources end up in ``sources.md``. Every
 dataset the collection uses must therefore be listed here and read through
 ``self.data``; a collection does not instantiate datasets anywhere else.
 
+The :ref:`dataset structure <source_tree>` page is read from the same code: an
+element uses the datasets and collections that its ``_set_<attribute>()``
+method instantiates by class name, and a collection method reads the inputs it
+takes with ``self.data["<key>"]`` or ``self.mark_used("<key>")``. Use constant
+keys where possible: for a key computed at run time, the page can only show
+every input of the collection as possibly read.
+
 3. Only combine
 ---------------
 

@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from model_structure_docs import write_model_structure_docs  # noqa: E402
+from source_tree_docs import write_source_tree_docs  # noqa: E402
 
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
@@ -158,7 +159,9 @@ html_favicon = "files/figures/general/zen_garden_logo_text.png"
 # relative to this directory. They are copied after the builtin static files,
 # so a file named "default.css" will overwrite the builtin "default.css".
 html_static_path = ["_static"]
-html_css_files = ["model_structure.css"]
+html_css_files = ["model_structure.css", "source_tree.css"]
+# does nothing on pages without a dataset structure
+html_js_files = ["source_tree.js"]
 
 
 ## ----------------------------------------------------------------------------
@@ -178,6 +181,7 @@ def copy_changelog(app):
 def setup(app):
     app.connect("builder-inited", copy_changelog)
     app.connect("builder-inited", write_model_structure_docs)
+    app.connect("builder-inited", write_source_tree_docs)
     # inline, since browsers block module scripts from files opened locally
     zoom_js = Path(app.confdir) / "mermaid_zoom.js"
     app.add_js_file(None, body=zoom_js.read_text(encoding="utf-8"), type="module")

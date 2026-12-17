@@ -24,6 +24,7 @@ Documentation
    files/introduction/design
    files/introduction/structure
    files/generated/model_structure/index
+   files/generated/source_tree
 
 .. toctree::
    :maxdepth: 1
