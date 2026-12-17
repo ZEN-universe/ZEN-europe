@@ -3,6 +3,16 @@
 This file gets automatically updated in ZEN-europe's continuous integration 
 procedures. Do not edit the file manually.
 
+## [Unversioned Changes] - 2026-12-17 
+
+### Documentation Changes 📝
+- Add the "Dataset structure" page, an interactive diagram from the elements and their attributes to the dataset collections, datasets and raw data they are calculated from. The connections are read from the code at every documentation build, a key of a dataset collection that is computed at run time is shown as possibly read, and the conditions of the settings under which a source is used are shown on the connection. [[🔀 PR #114](https://github.com/ZEN-universe/ZEN-europe/pull/114) @jacob-mannhardt]
+- Describe in the developer guide how the page reads the code, and why constant keys in `self.data["<key>"]` keep it precise. [[🔀 PR #114](https://github.com/ZEN-universe/ZEN-europe/pull/114) @jacob-mannhardt]
+
+### Maintenance Tasks 🧹
+- Require `zen-creator>=3.2.0` for `zen_creator.source_tree`. [[🔀 PR #114](https://github.com/ZEN-universe/ZEN-europe/pull/114) @jacob-mannhardt]
+- Add unit tests for the tree of ZEN-europe (every id is described, every collection has inputs, every dataset has metadata, conditions and raw paths are read) and for the page. [[🔀 PR #114](https://github.com/ZEN-universe/ZEN-europe/pull/114) @jacob-mannhardt]
+
 ## [v2.12.1] - 2026-12-04 
 
 ### Bug Fixes 🐛
