@@ -1,17 +1,25 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
-
-if TYPE_CHECKING:
-    from pathlib import Path
-
+import io
+import os
 from datetime import datetime
+from pathlib import Path
+from typing import cast
 
 import pandas as pd
+import requests
 from zen_creator import Carrier, Dataset
 from zen_creator.datasets.datasets.metadata import MetaData
 
+from zen_europe.settings.cache import get_active_cache_settings
 from zen_europe.utils.constants import Constants
+
+# The two CSV files are downloaded once and then read back from this directory, so
+# that building a model does not depend on the Swiss Federal Office of Energy
+# server being reachable. Both are covered by `overwrite_swiss_energy_balance`;
+# delete the cached files to pick up newer years.
+_CACHE_DIRECTORY = ("02-carrier", "swiss_energy_balance")
+_TIMEOUT = 120  # seconds
 
 _MAPPING_TECHNOLOGY_NAMES = {
     "Elektrizität": "electricity",
@@ -24,6 +32,39 @@ _MAPPING_TECHNOLOGY_NAMES = {
     "Müll und Industrieabfälle": "waste",
     "Rohöl": "crude_oil",
 }
+
+
+def _cache_path(source_path: Path | str | None) -> Path | None:
+    """The cache directory below `source_path`, or None without a source path."""
+    if source_path is None:
+        return None
+    path = Path(source_path).joinpath(*_CACHE_DIRECTORY)
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _read_csv(source_path: Path | str | None, filename: str, url: str) -> pd.DataFrame:
+    """Read a Swiss Federal Office of Energy CSV file from the cache below
+    `source_path`.
+
+    The file is downloaded from `url` and cached if it is not cached yet or the
+    cache is to be overwritten. The downloaded bytes are cached unchanged, and
+    written to a temporary file that then replaces the cache in one step, so that
+    a parallel process never reads a half-written file. Without a `path` the file
+    is downloaded on every call.
+    """
+    path = _cache_path(source_path)
+    cache_path = None if path is None else path / filename
+    overwrite = get_active_cache_settings().overwrite_swiss_energy_balance
+    if cache_path is None or overwrite or not cache_path.exists():
+        response = requests.get(url, timeout=_TIMEOUT)
+        response.raise_for_status()
+        if cache_path is None:
+            return pd.read_csv(io.BytesIO(response.content))
+        temporary = cache_path.with_name(f"{filename}.{os.getpid()}.tmp")
+        temporary.write_bytes(response.content)
+        os.replace(temporary, cache_path)
+    return pd.read_csv(cache_path)
 
 
 class SwissEnergyBalance(Dataset[pd.DataFrame]):
@@ -45,8 +86,7 @@ class SwissEnergyBalance(Dataset[pd.DataFrame]):
         )
 
     def _set_path(self) -> Path | None:
-        # Swiss energy balance data is accessed directly via URL, no local path needed
-        return None
+        return _cache_path(self.source_path)
 
     # ----- Property overwrites -----
 
@@ -54,8 +94,11 @@ class SwissEnergyBalance(Dataset[pd.DataFrame]):
 
     def _set_data(self) -> pd.DataFrame:
         """Method to get the Swiss energy balance data."""
-        url = "https://www.uvek-gis.admin.ch/BFE/ogd/115/ogd115_gest_bilanz.csv"
-        df = pd.read_csv(url)
+        df = _read_csv(
+            self.source_path,
+            "swiss_energy_balance.csv",
+            "https://www.uvek-gis.admin.ch/BFE/ogd/115/ogd115_gest_bilanz.csv",
+        )
 
         values = cast(
             pd.Series, df.set_index(["Energietraeger", "Rubrik", "Jahr"]).squeeze()
@@ -123,8 +166,7 @@ class SwissOilBalance(Dataset[pd.DataFrame]):
         )
 
     def _set_path(self) -> Path | None:
-        # Swiss oil balance data is accessed directly via URL, no local path needed
-        return None
+        return _cache_path(self.source_path)
 
     # ----- Property overwrites -----
 
@@ -132,8 +174,11 @@ class SwissOilBalance(Dataset[pd.DataFrame]):
 
     def _set_data(self) -> pd.DataFrame:
         """Method to get the Swiss oil balance data in tons."""
-        url = "https://www.uvek-gis.admin.ch/BFE/ogd/124/ogd124_erd%C3%B6lbilanz.csv"
-        df = pd.read_csv(url)
+        df = _read_csv(
+            self.source_path,
+            "swiss_oil_balance.csv",
+            "https://www.uvek-gis.admin.ch/BFE/ogd/124/ogd124_erd%C3%B6lbilanz.csv",
+        )
 
         values = cast(
             pd.Series, df.set_index(["Energietraeger", "Rubrik", "Jahr"]).squeeze()

@@ -33,6 +33,7 @@ class CacheSettings(SettingsCategory):
     overwrite_enspreso2: bool = False
     overwrite_windeurope: bool = False
     overwrite_world_bank_pink_sheet: bool = False
+    overwrite_swiss_energy_balance: bool = False
 
 
 class CacheArtifactKind(str, Enum):
@@ -87,6 +88,11 @@ CACHE_PROVIDERS = (
         "ecb",
         CacheArtifactKind.DOWNLOADED_SOURCE,
         ("04-monetary/ecb/ecb_inflation.csv", "04-monetary/ecb/ecb_dollar_to_euro.csv"),
+    ),
+    CacheProvider(
+        "swiss_energy_balance",
+        CacheArtifactKind.DOWNLOADED_SOURCE,
+        ("02-carrier/swiss_energy_balance/*.csv",),
     ),
     CacheProvider(
         "world_bank_pink_sheet",
